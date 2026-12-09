@@ -86,7 +86,7 @@ function sortHistoryByDate(history: VisitHistoryEntry[]): VisitHistoryEntry[] {
  *
  * @param history 1 件以上の履歴（並びは問わない）。`getVisitHistoryEntries()` は必ず 1 件以上返す
  * @param visitCount 引き継ぐ訪問回数。履歴を削除する経路では渡さないこと
- *   （旧形式から引き継いだ回数ごと残件数へ揃える。ルートの AGENTS.md のデータソース規約を参照）
+ *   （旧形式から引き継いだ回数ごと残件数へ揃える。ルートの AGENTS.md「フロント・バックエンド間の契約」を参照）
  */
 export function syncLatestFromHistory(
   history: VisitHistoryEntry[],

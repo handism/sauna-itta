@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 
 /**
  * CSS は jsdom 上で評価されないため、デザイントークンの規約
- * （AGENTS.md「CSS ＆ スタイリング」）を静的検査で担保する。
+ * （frontend/src/AGENTS.md「CSS トークン」）を静的検査で担保する。
  */
 const STYLE_DIR = __dirname;
 
