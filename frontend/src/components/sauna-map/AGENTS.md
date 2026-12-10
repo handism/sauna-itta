@@ -1,113 +1,115 @@
-# sauna-map 規約（状態管理・コンポーネント・パフォーマンス）
+# sauna-map 規約（状態管理・コンポーネント・表示）
 
-このファイルは `frontend/src/components/sauna-map/` 配下を編集するときに読み込まれます。CSS・アクセシビリティの規約は `frontend/src/AGENTS.md`、全体方針はリポジトリルートの `AGENTS.md` を参照してください。
+`frontend/src/components/sauna-map/` 配下の編集時に読み込まれます。CSS・アクセシビリティは `frontend/src/AGENTS.md`、全体方針はルートの `AGENTS.md` を参照してください。書き方はルートの「規約の書き方」に従います。
 
-## 1. 状態管理構造 (`SaunaMapContext`)
-状態管理は巨大な単一ステートを避け、責務ごとの専門 Provider にモジュール分割されています（`src/components/sauna-map/context/` 参照）。コンポーネントやロジックを追加する際は適切な Context / Hook を利用・拡充してください。
+## 1. 状態管理（`context/`）
 
-- **専用フックを直接使うこと**: 消費側は `useSaunaUI` / `useVisitsData` / `useVisitsStatus` / `useVisitsActions` / `useVisitFiltersContext` / `useSaunaEditorState` / `useSaunaEditorActions` / `useSaunaMapState` のうち、実際に必要なものだけを個別に呼びます。さらに操作関数だけなら `useSaunaUIActions` / `useVisitFilterActions` / `useSaunaMapActions`、状態のみなら `useSaunaMapStateValue`、画面幅判定だけなら `useSaunaViewport` を使ってください。複数の Context を 1 オブジェクトに束ねるフック（旧 `useSaunaMap` / 旧 `useSaunaVisitsData` / 旧 `useVisitsCRUD` / 旧 `useSaunaEditor`）は、どれか 1 つの状態変化で全消費側が再レンダリングされるため復活させないでください。
-- **Provider 間は最小の Context だけを購読すること**: `VisitsCRUDProvider` は `useSaunaUIActions()`、`EditorProvider` は `useSaunaViewport()` + `useSaunaUIActions()` + `useVisitFilterActions()`、`MapStateProvider` は `useSaunaViewport()` を使います。ここで統合フックへ戻すと、モーダル開閉・検索入力・テーマ変更が無関係な Provider まで連鎖的に再レンダリングさせます。
-- **操作関数しか要らない消費側は `useSaunaEditorActions` / `useSaunaMapActions` を使うこと**: `useSaunaMapState()` は state と actions を束ねるため、これを購読すると無関係な状態変更でも再レンダリング対象になります。`MapStateProvider`（`startEditing` / `cancelEditing` / `startCreate` のみ）と `VisitList` / `DesktopSidebar` は `useSaunaEditorActions()`、`VisitForm` は `useSaunaMapActions()` を使うこと。
-- **地図（`SaunaMapLayer`）は `useSaunaUI()` を購読しないこと**: UI 状態にはトースト・モーダル・メニューの開閉が含まれるため、購読すると通知 1 件で地図とマーカー全体が再描画されます。画面幅は `useSaunaViewport()`、通知は `useSaunaUIActions()` から取得してください（`SaunaMapLayer.test.tsx` の「does not re-render the map when a toast is shown」が検査しています）。
-- **Provider は `SaunaMapContext.tsx` に一本化**: `SaunaMapProvider` が `UIProvider` → `VisitsCRUDProvider` → `VisitFiltersProvider` → `EditorProvider` → `MapStateProvider` を直接入れ子にします。複数 Provider をまとめるだけの中間ファイルは作らないでください（旧 `VisitsDataContext.tsx` は削除済み）。
-- **訪問データは変化の頻度で 3 つに分けること**: `VisitsCRUDProvider` は記録本体（`useVisitsData`）・読み込み／保存中／認証などの状態（`useVisitsStatus`）・操作関数（`useVisitsActions`）を別々の Context で配ります。操作関数は `visits` に依存させないでください。更新・履歴削除は ID ではなく対象の記録（`SaunaVisit`）を受け取り、インポートの重複判定とエクスポートは `useSaunaVisits` の `getVisits()`（エフェクトで同期した ref）から読みます。`visits` から引く形に戻すと、記録が 1 件変わるたびに `useVisitsActions` の参照が変わり、`DesktopSidebar` などの操作関数しか使わない消費側まで再レンダリングされます（`SaunaMapContext.test.tsx` の「記録が変わっても VisitsStatus / VisitsActions の参照が変わらないこと」が検査しています）。画面全体の親である `SaunaMapContent` は `useVisitsData` を購読しないこと。`useSaunaVisits` は `{ visits, status, actions }` に分けて返し、`status`／`actions` の組み立てと参照の安定化（`useMemo`）も受け持ちます。Provider はそれを各 Context へ渡すだけにし、平らなオブジェクトを Provider 側で分割代入して詰め直す形へ戻さないでください（操作を足すたびに 3 か所を書き写すことになり、漏れが出ます）。
-- **訪問データとフィルターの分離**: 訪問データ本体は `useVisitsData`、インポート/エクスポートは `useVisitsActions`、絞り込み結果・フィルター状態・統計は `useVisitFiltersContext` から取得します。CRUD しか使わない画面（`DesktopSidebar` など）がフィルターを購読すると、検索欄の 1 文字入力ごとに再レンダリングされます。
-- **入力中のフォーム値は `useSaunaEditorForm` から**: 編集フォームの `form` / `setForm` / `imageUploading` は専用の `EditorFormContext` に分離しています（`useSaunaEditorState` には含まれません）。これを EditorState 側へ戻すと、1 文字入力するたびに `SaunaMapContent` / `DesktopSidebar` / `VisitList` まで再レンダリング対象になります。同じ理由で、`useVisitForm` の `handleSubmit` は依存配列に `form` を入れず `formRef` から最新値を読み、`useEditorState` が返す操作関数は必ず `useCallback` で参照を安定させること（`SaunaMapContext.test.tsx` の「フォーム入力で EditorState / EditorActions の参照が変わらないこと」が検査しています）。
-- **タグ絞り込みの初期値は URL から**: 統計ページのタグクラウドは `/?tag=...` で地図へ遷移し、`useVisitFilters` の `getInitialFilters()` がこれを `selectedTag` の初期値として読みます。地図は `ssr: false` で描画されるため初期値算出で `window` を参照して構いません。
-- **地図のディープリンク選択は `queueMicrotask` 経由で行うこと**: 統計ページ等から `/?id=xxx` で遷移した際の初期自動選択（`useMapViewState`）は、カスケードレンダリング防止ルール (`eslint react-hooks/set-state-in-effect`) を満たすため `queueMicrotask` 内で `setSelectedId` / `setMapTargetOverride` を呼び出し、モバイル時はシートを最小化 (`"min"`) します。
-- **モバイルのシート位置制御は Context 側に集約**: 編集の開始／終了に伴う `snapPosition` の切り替えは `MapStateContext` の `handleEditVisit` / `handleCancelEditing` / `handleEditingFinished` が担います。画面コンポーネント側で `startEditing` + `setSnapPosition` を組み合わせて再実装しないでください。
-- **編集の終了は必ず `MapStateContext` 経由にすること**: `VisitForm` のキャンセルは `EditorContext` の `cancelEditing` ではなく `handleCancelEditing()` を呼びます。保存の完了は `handleSubmit(e, handleEditingFinished)` のように完了コールバックを渡して伝えること（`EditorProvider` は `MapStateProvider` の親でシート位置を直接触れないため、`useVisitForm` の `handleSubmit` は保存成功時だけ `onCompleted` を呼ぶ設計にしてあります）。ここを `editor.cancelEditing()` の直接呼び出しに戻すと、モバイルで保存・キャンセルしてもシートが `full` のまま地図が隠れます。
-- **セッション確認と初回の一覧読み込みは `useVisitSession` に集約**: 地図（`useSaunaVisits`）と統計ページ（`useStatsData`）は、どちらも `hooks/useVisitSession.ts` で `getSession` → `list` を行います。画面ごとに同じ手順を書き直さないこと（エラー文言や、一覧だけ失敗したときの扱いが画面間でずれます）。localStorage から同期的に先読みするか（`useInitialVisits(seedFromStorage)`）は `useSaunaVisits` が使う Repository の `dataSource` から決めます。`DATA_SOURCE` を別に参照すると、Repository と初期値の出所が食い違ったときに気付けません。
-- **保存中の状態は件数で持つこと**: `useSaunaVisits` の `saving` は実行中の更新系操作の数（`pendingMutations > 0`）から求めます。真偽値 1 つに戻すと、並行した操作の片方が終わった時点で、もう片方の実行中に `saving` が `false` へ戻ります。
-- **保存失敗のトーストを二重に出さないこと**: CRUD の失敗通知は `useSaunaVisits` の `runMutation` がRepository のエラー文言（409 競合・通信障害・localStorage の容量超過）で出す唯一の担当です。`useVisitCrud` 側で `if (!success) showToast(...)` を足すと、`useToast` は単一 state のため後勝ちで上書きされ、競合や通信障害まで別の原因にすり替わって表示されます（`useVisitCrud.test.ts` の「トーストを重ねないこと」が検査しています）。成功時の通知だけ呼び出し側で行うこと。
-- **フォームは開くたびに先頭から表示すること**: 一覧とフォームは同じスクロール領域を共有するため、`VisitFormView` はマウント時と `editingId` の変化時に親要素（スクロール領域）の `scrollTop` を 0 に戻します。新規登録では見出し直下の `.location-status` が場所の選択状態を示します。デスクトップでは地図側に案内バーを出さないこと（同じ指示が画面の 2 か所に並びます）。`MobilePinHint` はモバイルの場所選択中だけに使います。
-- **写真の圧縮結果は開始時のフォームにだけ反映すること**: `useVisitFormState` の `handleImageFile` は圧縮の世代（`imageRequest`）を開始時に控え、フォームを差し替える操作（`startEditing` / `startNewVisit` / `cancelEditing`、いずれも `replaceForm` を通す）・写真の削除・次の圧縮の開始で世代を進めます。世代が変わっていたら結果もエラーのトーストも捨ててください。圧縮は数秒かかることがあり、終わった時点のフォームへそのまま入れると、その間に開いた別の記録の写真として保存されます。フォーム全体を差し替える処理を足すときも `replaceForm` を通すこと。
-- **訪問履歴の削除は確認後だけ実行すること**: `VisitHistorySection` は削除候補の index をローカル state に保持し、`ConfirmModal` で対象日を確認してから `onDeleteEntry` を呼びます。削除ボタンから `removeHistoryEntry()` を直接呼ぶ実装へ戻すと、スクロール中の誤タップで履歴が即時消去されます。削除後にフォームの日付・感想・評価・写真を残った最新の履歴へ揃えるのは、「前回の記録を修正」中に最新の履歴を消したときだけです（`useVisitCrud` の `handleDeleteHistoryEntry`）。最新以外を消したときや「新しい訪問を追加」の入力中にも揃えると、未保存の入力が前回の訪問の内容で上書きされ、そのまま保存すると前回と同じ履歴が追加されます。
+- **専用フックを個別に使う**: `useSaunaUI` / `useVisitsData` / `useVisitsStatus` / `useVisitsActions` / `useVisitFiltersContext` / `useSaunaEditorState` / `useSaunaEditorActions` / `useSaunaEditorForm` / `useSaunaMapState`、操作だけなら `useSaunaUIActions` / `useVisitFilterActions` / `useSaunaMapActions`、状態だけなら `useSaunaMapStateValue`、画面幅だけなら `useSaunaViewport`。複数 Context を束ねるフック（旧 `useSaunaMap` / `useSaunaVisitsData` / `useVisitsCRUD` / `useSaunaEditor`）は復活させない（全消費側が再レンダリングされる）。
+- **Provider 間も最小の Context だけ購読**: `VisitsCRUDProvider` → `useSaunaUIActions`、`EditorProvider` → `useSaunaViewport` + `useSaunaUIActions` + `useVisitFilterActions`、`MapStateProvider` → `useSaunaViewport`。
+- 操作関数だけ使う消費側（`MapStateProvider` / `VisitList` / `DesktopSidebar` は `useSaunaEditorActions`、`VisitForm` は `useSaunaMapActions`）は `useSaunaMapState` を購読しない。
+- `SaunaMapLayer` は `useSaunaUI` を購読しない（トースト1件で地図全体が再描画される。`SaunaMapLayer.test.tsx`「does not re-render the map when a toast is shown」）。
+- Provider の入れ子は `SaunaMapContext.tsx` の `SaunaMapProvider` に一本化（`UIProvider` → `VisitsCRUDProvider` → `VisitFiltersProvider` → `EditorProvider` → `MapStateProvider`）。まとめるだけの中間ファイルを作らない。
+- **訪問データは `visits` / `status` / `actions` の3 Context**: `useSaunaVisits` が `{ visits, status, actions }` を組み立てて `useMemo` で安定させ、Provider は渡すだけ。操作関数は `visits` に依存させず、更新・履歴削除は対象の `SaunaVisit` を受け取り、インポートの重複判定とエクスポートは `getVisits()`（ref）から読む。`SaunaMapContent` は `useVisitsData` を購読しない（`SaunaMapContext.test.tsx`「記録が変わっても VisitsStatus / VisitsActions の参照が変わらないこと」）。
+- 絞り込み結果・フィルター・統計は `useVisitFiltersContext`。CRUD だけの画面はフィルターを購読しない。
+- **入力中のフォーム値は `EditorFormContext`（`useSaunaEditorForm`）**: `form` / `setForm` / `imageUploading` を EditorState へ戻さない。`useVisitForm` の `handleSubmit` は `formRef` から読み、`useEditorState` の操作関数は `useCallback` で安定させる（`SaunaMapContext.test.tsx`「フォーム入力で EditorState / EditorActions の参照が変わらないこと」）。
+- `/?tag=` は `useVisitFilters` の `getInitialFilters()` が `selectedTag` の初期値として読む（地図は `ssr: false` なので `window` 参照可）。
+- `/?id=` の初期選択（`useMapViewState`）は `queueMicrotask` 内で `setSelectedId` / `setMapTargetOverride` を呼び（`react-hooks/set-state-in-effect` 対策）、モバイルはシートを `"min"` にする。
+- **編集の開始・終了とシート位置は `MapStateContext` 経由**: `handleEditVisit` / `handleCancelEditing` / `handleEditingFinished` を使い、`VisitForm` から `cancelEditing` を直接呼ばない。保存完了は `handleSubmit(e, handleEditingFinished)` の完了コールバックで伝える（戻すとモバイルでシートが `full` のまま残る）。
+- **セッション確認と初回読み込みは `useVisitSession`**（地図の `useSaunaVisits`・統計の `useStatsData` 共通）。localStorage の先読み（`useInitialVisits(seedFromStorage)`）は Repository の `dataSource` で決め、`DATA_SOURCE` を別に参照しない。
+- `useVisitSession` は初回読み込み・再読み込み・セッション再取得で世代を共有し、最新の操作だけが状態を反映する。ログアウト後のリセットとアンマウントで古い取得を無効化し、無効化された `reload` は `false` を返す。
+- `saving` は実行中の更新系の件数（`pendingMutations > 0`）から求める（真偽値だと並行操作で早く `false` に戻る）。
+- **保存失敗のトーストは `runMutation` だけが出す**: `useVisitCrud` で失敗トーストを足さない（後勝ちで原因がすり替わる。`useVisitCrud.test.ts`「トーストを重ねないこと」）。成功通知だけ呼び出し側で出す。
+- `VisitFormView` はマウント時と `editingId` 変化時にスクロール領域の `scrollTop` を 0 に戻す。場所の選択状態は見出し直下の `.location-status` で示し、デスクトップでは地図側に案内バーを出さない（`MobilePinHint` はモバイルの場所選択中だけ）。
+- **写真の圧縮結果は開始時のフォームにだけ反映**: `handleImageFile` は世代（`imageRequest`）を控え、フォーム差し替え（`replaceForm` を通す `startEditing` / `startNewVisit` / `cancelEditing`）・写真削除・次の圧縮で世代を進め、変わっていれば結果もエラーも捨てる。フォーム全体を差し替える処理は必ず `replaceForm` を通す。
+- **訪問履歴の削除は `ConfirmModal` で確認してから**（`VisitHistorySection`）。削除後にフォームを残った最新履歴へ揃えるのは「前回の記録を修正」中に最新を消したときだけ（`useVisitCrud` の `handleDeleteHistoryEntry`。それ以外で揃えると未保存の入力が上書きされる）。
 
-## 2. ディレクトリ ＆ コンポーネント構造
-- **コンテナは props の上書き機構を持たないこと**: `VisitList` / `VisitForm` / `DesktopSidebar` / `ShareModal` は Context から値を集めて `*View` へ渡すだけのコンテナです。`Partial<...ViewProps>` を受け取って `props.x ?? ctx.x` と書く方式は復活させないでください（誰も props を渡しておらず、型エラーも握り潰します）。テストは props を直接渡せる `VisitListView` などの `*View` を描画すること。
-- **レスポンシブ設計**: PC表示 (`DesktopSidebar.tsx`) と モバイル表示 (`BottomSheet.tsx`, `MobileNavBar.tsx`) の責務を明確に分けること。`MOBILE_BREAKPOINT = 768` は「768px 未満がモバイル」を意味するため、CSS はモバイル側を `@media (max-width: 767px)`、デスクトップ側を `@media (min-width: 768px)` にします（768px の両方へモバイルCSSを当てないこと）。ボトムシートの 1 段移動（タップ・↑↓キー・フリックの 3 経路）は `SNAP_ORDER` / `stepSnap()` に集約しており、端では `onSnapChange` を呼びません（`min` / `full` の分岐を各ハンドラへ書き戻さないこと）。また、選択中のサウナがある場合はモバイルボトムシート上部のバッジからワンタップでシートを最小化し地図を確認できます。
-- **クイックフィルターチップの可視化**: 検索欄・ステータス絞り込み・カスタムフィルター（都道府県・評価など）のアクティブな条件は `QuickFilterChips` にまとめられ、リスト上部で個別に解除（×ボタン）できるようにしています。
-- **共通コンポーネントは 1 ファイル 1 コンポーネント**: `components/common/` は `RatingStars` / `WishlistChip` / `VisitTagList` / `VisitComment` / `VisitImagePreview` / `VisitMetaInfo` / `RouteLink` をそれぞれ同名のファイルに置き、利用側は個別ファイルから import します（`common/index.ts` は `markerIcon` など地図専用のモジュールも再エクスポートするため、一覧やフォームから経由させないこと）。旧 `common.tsx` のような寄せ集めのファイルは作らないでください。
-- **ユーティリティ**: 純粋関数ロジックは `src/components/sauna-map/utils/` に抽出し、単体テストを記述すること。記録の履歴操作は `visitHistory.ts`、localモードの保存済み記録の復元は `savedVisits.ts`、統計・集計は `visitStats.ts` に分けています。
-- **タグ文字列の分解**: フォームのカンマ区切りのタグ文字列は `utils/form.ts` の `toNormalizedTags()` で配列にすること（Repository やコンポーネントで `split(",")` を書き直さないこと）。区切りは `TAG_SEPARATOR_PATTERN`（半角カンマ・全角カンマ「，」・読点「、」）で、重複したタグは最初の 1 つだけ残します。
-- **バウンディングボックス判定**: 緯度経度のバウンディングボックス判定には `utils/geo.ts` の `isInBounds()` を使うこと。
-- **検索キーワードマッチング**: 検索文字列からの安全な正規表現生成および横断検索の判定には `utils/search.ts` の `createSearchRegex()` / `matchesSearchKeyword()` を使うこと。コメントは最新の `comment` だけでなく `history` の各訪問のコメントも対象にします（再訪した施設で過去の感想が検索に掛からなくなるため）。
-- **保存ボタンの非活性判定**: バリデーションやアップロード状態に伴う保存ボタンブロック理由の取得には `utils/form.ts` の `getSubmitBlockedReason()` を使うこと。
-- **記録のステータス判定**: `visit.status ?? "visited"` を直書きせず、`utils/visitStatus.ts` の `getVisitStatus()` / `isVisited()` / `isWishlist()` を使うこと（旧形式データの既定値の解釈が地図・一覧・統計でずれるのを防ぎます）。
-- **同梱JSONは初期データとしてだけ使うこと**: `utils/savedVisits.ts` の `loadSavedVisits()` は保存があれば保存側だけを返します。同梱JSON（`src/data/sauna-visits.json`）を毎回連結する実装へ戻すと、保存側の同一IDが捨てられ、デモ記録の編集・削除が再読み込みで元へ戻ります（`utils/savedVisits.test.ts` が検査しています）。同梱JSONの zod 検証は保存が無い／読めないときだけ行います（約1,600行あるため、通常の起動で毎回検証しないこと）。
-- **読めなかった保存済み記録を捨てて保存しないこと**: `loadSavedVisits()` は検証に通らなかった要素を `unreadable` として生の値のまま返し、`LocalVisitRepository.persist()` は毎回それを末尾へ書き戻します。画面には出さず、`useSaunaVisits` が件数をトーストで伝えます。検証に通った分だけで保存し直す実装へ戻すと、1件でも壊れた記録があった場合、次の保存でその記録が localStorage から完全に消えます。保存値全体が JSON として壊れている・配列でない場合も、表示は同梱JSONへ切り替えつつ生の保存値（パースできなければ文字列のまま）を `unreadable` の 1 要素として返します。ここで空の `unreadable` を返すと、次の保存で壊れた保存値が同梱JSONで上書きされます。
-- **`LocalVisitRepository` は保存値をキャッシュしないこと**: 更新系は毎回 `load()` で localStorage の最新値を読んでから変更を当てます。読み込み結果をキャッシュして保存の土台にすると、別タブがその後に保存した記録を古い配列で上書きして消します。画面側は `useSaunaVisits` が localモードだけ `storage` イベントを購読して `reload()` し、別タブの追加・削除を表示へ反映します。同じ理由で、履歴の削除（`deleteHistoryEntry`）は画面の番号をそのまま保存値へ当てず、画面の記録から対象の履歴を取り出し、`utils/visitHistory.ts` の `findHistoryEntryIndex()`（IDがあればID、無ければ日付・感想・評価・写真の一致）で保存値の中の位置を探し直してから消します。見つからなければ保存せずに `not_found`、保存値の履歴が1件なら apiモードと同じ `last_history` で失敗させます。番号のまま消すと、別タブで履歴が足し引きされた後に別の履歴が消えます。
-- **`localStorage` は必ず `utils/storage.ts` 経由**: 読み書きは `readStorage()` / `writeStorage()` を使うこと。Safari のプライベートモードや容量超過では例外が飛ぶため、直接触ると 1 箇所の try/catch 漏れで画面が落ちます。`writeStorage()` の戻り値は「保存できたか」で、容量超過の通知（`useSaunaVisits`）に使っています。読めなかったときだけ既定値へ倒したい場合は `readStorage(key, onErrorValue)` の第 2 引数を使うこと（テーマ判定がこれに依存しています）。
-- **今日の日付**: `new Date().toISOString().split("T")[0]` を書かず `utils/date.ts` の `getTodayDate()` を使うこと。UTC ではなく利用者のローカル日付を返すため、日本時間の深夜帯に前日になることを防ぎます（`form.ts` は `visitHistory.ts` に依存しているため、両方から使うこの関数だけ別モジュールに置いています）。「昨日」のような相対日付も `getDateDaysAgo(daysAgo)` を使い（`getTodayDate()` はその薄いラッパー）、コンポーネント側で `new Date()` から年月日を組み立て直さないこと。なお、これらの関数のテストは実行環境のタイムゾーンに依存する（ローカルの JST では通り、CI の UTC では落ちる）ため、`vitest.config.ts` で `TZ=Asia/Tokyo` を固定しています。この設定を外さないこと。
-- **日付の表示は `formatDisplayDate()` / `formatShortDate()` を通すこと**: 保存値の `YYYY-MM-DD` を画面へそのまま出さず、カード・ポップアップ・削除確認は `utils/date.ts` の `formatDisplayDate()`（2026年10月4日（日））、コンパクト行・履歴一覧・シェア画面のように幅の限られた場所は `formatShortDate()`（2026/10/4）を使います。どちらも実在しない日付や形式の違う値は元の文字列のまま返します。表示は `<time dateTime={保存値}>` で包んで機械可読な値を残してください。
-- **行きたい記録に日付を出さないこと**: 行きたい記録にはフォームに「行った日」の入力欄が無く、保存値の `date` は登録時の既定値に過ぎません。`VisitMetaInfo` には `isWishlist` を渡し（一覧カード・コンパクト行の展開部・地図ポップアップ）、シェア画面も同じ扱いにします。コンパクト行の 2 行目だけ日付を隠し、他の表示で「日付:」を出す状態へ戻さないでください。
-- **行きたい記録に評価を出さないこと**: 一覧・カード・地図ポップアップ・ピンの評価バッジ・シェア画面へ渡す評価は `utils/visitStatus.ts` の `getDisplayRating()` を通します（行きたい記録は 0）。フォームは行きたいのとき評価欄を隠しますが、行った→行きたいへ切り替えた記録やインポートした記録は評価を持ったままのため、`visit.rating` をそのまま渡すと「まだ行っていないのに ★5」と表示されます。保存値は変えません（行ったへ戻すと評価も戻る）。一覧の満足度の絞り込み（`minRating`）と満足度順の並び替えも `useVisitFilters` で同じ `getDisplayRating()` を使います（保存値で判定すると、星の出ない行きたい記録が「★4以上」に残り、満足度順の上位に並びます）。
-- **未評価は行った記録だけで示すこと**: `RatingStars` は評価 0 で何も描画しませんが、行った記録では `showUnrated` を付けて「未評価」を出します（カード・ポップアップ）。付け忘れと意図的に付けていないことの区別が付かなくなるため外さないこと。行きたい記録に付けると全件に「未評価」が並ぶため付けません。コンパクト行は行が騒がしくなるため対象外です。
-- **一覧のタグは `selectedTag` で絞り込むこと**: カード・コンパクト行のタグを押したときは `filters.selectedTag` を設定します（クイックフィルターのタグチップ・統計ページの `/?tag=` と同じ条件）。`search` へ入れると名前やコメントにその語を含む記録まで一致し、チップにも「タグ」として表示されません。
-- **登録フォームは区切りごとに並べること**: `VisitFormView` は `FormSection`（`section` + `h3`）で「場所」（地点検索・サウナ名・エリア）→「記録の内容」（ステータス・保存のしかた・日付・満足度・感想・写真）→「タグ」→「これまでの訪問」（編集時のみ、折りたたみの `VisitHistorySection`）の順に並べます。必須のサウナ名を場所の直後に置き、ステータスで出し分ける項目は「記録の内容」の中に閉じ込めてください。編集時の「新しい訪問を追加／前回の記録を修正」は排他の 2 択なので、チェックボックスではなく `.segmented` の切り替え（`HistoryAppendField`）で示します。切り替えは `utils/form.ts` の `withAppendHistory()` を通し、追加へ切り替えたときは前回の写真を外し、修正へ戻したときに写真が空なら前回の写真へ戻します（利用者が選び直した写真は残す）。前回の写真のまま追加すると、apiモードのサーバーは画像URLを「既存の写真を据え置く」指示として扱い新しい履歴に写真を付けない一方、localモードは同じ写真を複製し、結果がモードで食い違います。満足度は選んでいる星をもう一度押すと 0 に戻し、別の「クリア」ボタンは置きません（下の星を押したときは外さずに選び直す）。満足度は 1 つの値を選ぶ操作なので `role="radiogroup"` ＋ `role="radio"`（`aria-checked` は選んだ星だけ）で公開し、矢印キーで上げ下げします。`aria-pressed` のトグルに戻すと、★4 のとき 1〜4 つ星がすべて「押されている」と読み上げられます。「保存のしかた」は保存済みのステータスが「行った」の記録だけに出します（`VisitFormView` の `editingStatus`）。行きたい記録には訪問が無いため、行ったへ切り替えたときは履歴の末尾を書き換えます（追加させると訪問回数が 2 から始まります）。
-- **保存ボタンは入力不足なら押せる状態で案内すること**: 場所・サウナ名が足りないとき（`utils/form.ts` の `getSubmitFixTarget()`）は `disabled` ではなく `aria-disabled` にし、押されたら送信せずに足りない箇所へ案内します（場所はフォームを先頭へ戻して `.location-status.is-attention` で強調、サウナ名は入力欄へフォーカス）。`disabled` は保存中・画像処理中のように待つしかないときだけに使ってください。`disabled` に戻すと、押しても何も起きず、どこを直せばよいかがフォーム下端の小さな補足でしか伝わりません。場所の未選択は、フォーム先頭の `.location-status` が同じ文で示しているため、保存ボタン下の理由（`#submit-blocked-reason`）は `FormActions` の `hideBlockedReason` で `.sr-only` にし、読み上げ（`aria-describedby`）にだけ残します（見える形で出すと同じ案内が 2 つ並びます）。サウナ名の不足や保存中・画像処理中の理由は見える形で出します。
-- **再訪は「また行った」から記録できること**: 一覧カード（選択時）・コンパクト行（展開時）・地図ポップアップに `components/common/RevisitButton.tsx` を置き、`onEdit(visit, { revisit: true })`（`EditVisitHandler`）で編集を開きます。`useVisitFormState` の `startEditing` は `revisit` のとき `utils/form.ts` の `toRevisitFormState()` で、今日の日付・空の感想と評価・「新しい訪問を追加」の状態にします（行きたい記録は「行った！」の表示で、行ったへ切り替えて履歴の末尾を書き換えます）。地図ポップアップで塗りのボタンにするのは「また行った」だけで、編集は枠線だけの補助の操作にします。
-- **地図で選んだ場所からエリアを補うこと**: `hooks/useAreaFromLocation.ts` が新規登録中（`editingId` が無い）かつエリア欄が空のあいだだけ、場所の選択から `AREA_LOOKUP_DELAY_MS`（1 秒）待って `utils/geocoding.ts` の `reverseGeocodeArea()` を呼び、「都道府県＋市区町村」を入れます。続けて場所を選び直したときは最後の 1 回だけ送り（公共 Nominatim の 1 秒 1 回の方針）、利用者がエリアを入力し始めたら待機中の問い合わせを取り消します。既存の記録を開いただけでエリアを書き換えないこと（意図しない変更が保存されます）。逆ジオコーディングの接続先は `NEXT_PUBLIC_GEOCODING_ENDPOINT` の `/search` を `/reverse` に置き換えて導き、`/search` で終わらない接続先では行いません。
-- **タグの候補は `getTagSuggestions()` から**: フォームのタグ候補は `utils/visitStats.ts` の `getTagSuggestions()` が、利用者がよく付けるタグを先に、足りない分を `PRESET_TAGS` で `TAG_SUGGESTION_LIMIT` 件まで埋めます（「行きたい」は除外）。`VisitForm` コンテナが `useVisitsData()` から計算して `VisitFormView` の `suggestedTags` へ渡します。入力値の Context とは別なので、1 文字入力ごとに再計算されることはありません。
-- **地点検索は明示操作だけで実行すること**: 公共Nominatimはクライアント側オートコンプリートを許可していないため、`LocationSearchInput`は検索ボタンまたはEnterでだけ`searchLocation()`を呼びます。入力変更のデバウンス検索へ戻さず、1秒のクールダウンと同一語句のメモリキャッシュを維持してください。Nominatim互換の接続先は`NEXT_PUBLIC_GEOCODING_ENDPOINT`で差し替えられます。
-- **`searchLocation()` に `User-Agent` を付けないこと**: Fetch 仕様の禁止ヘッダ名でブラウザが必ず落とすため、指定してもアプリ識別にはなりません（Nominatim へは Referer が送られます）。
-- **地点検索の障害を0件として扱わないこと**: `searchLocation()` は入力キャンセル (`AbortError`) だけ空配列へ変換し、HTTP・通信・JSONエラーと配列でない応答は呼び出し側へ再送出します。応答は zod（`NominatimRawResultSchema`）で検証し、座標が範囲内の数値にならない結果だけを除外します（`NaN` の座標を地図へ渡すと Leaflet が例外を投げます）。型注釈だけで信用する形へ戻さないでください。`LocationSearchInput` が通信障害用のエラー表示を出すため、一般エラーを握り潰して空配列へ戻さないでください。
-- **訪問回数の算出**: 訪問回数は必ず `utils/visitHistory.ts` の `getVisitCount()` を使うこと（`history.length` と `visitCount` の両方を考慮します）。地図側と統計ページで別々に導出すると、旧形式データで表示が食い違います。訪問回数による順位付けは `utils/visitStats.ts` の `rankVisitsByCount()` に集約しています（同数のときの並びまで揃わないと、「MY HOME SAUNA」と「よく行く施設 TOP 5」で 1 位が食い違います）。
-- **`utils/` 内のファイル同士は個別ファイルから import すること**: `utils/index.ts` は全ファイルを再エクスポートしているため、`utils/` 内から `"../utils"` 経由で読むと循環 import になり、読み込み順によっては値が `undefined` になります（`visitHistory.ts` が `./date` を読むのと同じ形にすること）。
-- **最新履歴の本体への写しは 1 か所で行うこと**: 記録本体の `date` / `comment` / `rating` / `image` は履歴の末尾の写しです。履歴を足す・直す・消すどの経路でも `utils/visitHistory.ts` の `syncLatestFromHistory()` を通してください（`createNewVisit()` / `buildHistoryUpdate()` / `normalizeVisits()` / `getVisitsWithRemovedHistory()` がこれを共有します）。フォームから履歴 1 件を作る処理も `buildHistoryEntry()` に集約しており、新規作成と更新で日付・評価の既定値を食い違わせないこと。経路ごとに `history[history.length - 1]` から書き写すと、1 か所の直し忘れで一覧に出る本体の値と履歴の中身がずれます。`buildHistoryUpdate()` が「前回の記録を修正」で書き換える履歴は、その履歴の `id` を引き継ぎます（apiモードは同じ履歴の `public_id` を保つため、捨てるとモード間で食い違います）。訪問回数は第 2 引数で渡し、履歴を削除する経路だけ渡さない（残件数へ揃える）という区別も同関数に集約しています。同関数は履歴を日付の昇順（同じ日付は追加した順）に並べてから末尾を写します。apiモードの履歴は `order(:visited_on, :created_at)` で返るため、localモードも同じ並びにしています。追加した順のままにすると、過去の日付で訪問を追加したときに「最新の訪問」（本体の日付・一覧の並び・「前回の記録を修正」で書き換える履歴）がモード間で食い違います。
-- **コンパクト行は施設名を 1 行目に単独で置くこと**: `VisitCompactItem` の 1 行目は施設名（`.sauna-compact-title`、`display: block` で省略記号を出す）だけにし、エリアと「N回 · 最終 日付」は 2 行目の `.sauna-compact-meta` に置きます。エリアを施設名と同じ行へ戻すと、縮まないエリアに押されて施設名がほとんど読めなくなります。2 行目で省略するのはエリアだけです（回数・日付は縮めない）。行の右側の列（`.sauna-compact-side-info`）には、行った記録なら星、行きたい記録なら `WishlistChip compact` を置き、どの行も同じ位置に状態が並ぶようにします（行きたいの行だけ右側が空くと縦に目で追えません）。開閉の印（`.sauna-compact-chevron`、下向きの矢印で展開時に 180° 回転）はその列の右端に置きます。左端へ戻すと何の印か読み取れません。
-- **一覧のタグは `getDisplayTags()` を通すこと**: 行きたい記録は状態を `WishlistChip` で示すため、`utils/visitStatus.ts` の `getDisplayTags()` が同名の「行きたい」タグを表示から外します（保存値は変えません）。`visit.tags` をそのまま渡すと「行きたい」が 2 回並びます。チップの文言は同ファイルの `WISHLIST_LABEL` が唯一の出所です。
-- **地図の初期表示は記録の範囲に合わせること**: `MapContainer` の `center` / `zoom` は読み込み前の仮の値です。`InitialViewFitter` が最初に記録が読み込まれたときに 1 回だけ、全件（絞り込み前の `useVisitsData().visits`）が見える範囲へ `fitBounds` します。`MapContainer` は `zoomSnap={0.25}` にしています（整数刻みだと北海道〜沖縄が 1 段だけ収まらずズーム 5 に切り捨てられ、画面の大半が日本の外になります）。範囲はサイドバー（デスクトップ）とボトムシート・下部ナビ（モバイル）に覆われた分を `components/map/mapInsets.ts` の `getCoveredWidth()` / `getCoveredHeight()` で余白に足します。絞り込み後の記録で範囲を決めると「表示範囲内だけ」の絞り込みと循環するため使わないこと。ディープリンク（`/?id=`）で移動する予定があるときは `skip` で合わせません。記録の追加や再読み込みのたびに合わせ直すと、利用者が動かした地図が勝手に戻ります。
-- **行きたいの記録もクラスタにまとめること**: `VisitMarkers` は選択中・編集中の記録だけをクラスタの外に置きます。行きたいの記録まで外に置くと、同じ地域のクラスタの上に星のピンが重なって件数が読めなくなります。行きたいを含むクラスタは `createCustomClusterIcon` が右上に緑の星（`.sauna-cluster-wishlist`）を付けます。判定は子のマーカーのアイコンから `markerIcon.ts` の `isWishlistIcon()` で行い（クラスタのアイコンは記録ではなく `L.Marker` しか受け取れない）、アイコンのキャッシュのキーにも有無を含めます。`VisitMarkers` の `memo` の比較関数（`areVisitMarkersPropsEqual`）は記録を要素の参照で比べます。記録は不変更新されるため、`id`・座標だけの比較へ戻すと、場所を変えずにステータス・評価・コメントを編集したときにピンとポップアップが古いまま残ります。
-- **選択時のズームは `SELECT_ZOOM`（13）**: `MapController` は一覧・ピンから選んだ記録へ `SELECT_ZOOM` まで寄せます（それより拡大していれば縮小しない）。14 以上（街区）まで寄ると周囲に他の記録が無く、どこにいるのか分からなくなります。モバイルのボトムシート分の緯度オフセットはズーム 14 で 0.0045 を基準に、ズームが 1 段上がるごとに半分にしています（画面上で同じ距離になるように）。
-- **新規登録で選んだ場所が画面外なら地図を移動すること**: `SelectedLocationFocus` は `selectedLocation` が表示範囲の外にあるときだけ `flyTo` します（地点検索で選んだ場所）。地図をタップして選んだ場所は範囲内なので動かしません（タップのたびに動くと位置を微調整できない）。
-- **モバイルの場所選択中も地点検索を出すこと**: `SaunaMap.tsx` の `MobileLocationPickHint` が `MobilePinHint` に `onSelectSearchResult` を渡し、案内バーの下に `LocationSearchInput` を出します（候補は画面下端から上へ開く）。選んだ結果は登録フォームの検索欄と同じ `utils/form.ts` の `fillFormFromPlace()` でサウナ名・エリアを補い、`handleLocationSelect()` で場所を確定してフォームへ進みます。入力中のフォーム値（`useSaunaEditorForm`）を購読するため、`SaunaMapContent` で直接呼ばず、この小さなコンポーネントに閉じ込めてください。ライブリージョン（`role="status"`）は案内の文言（`.pin-hint-main`）だけに付けます。
-- **一覧の表示形式は画面幅ごとに覚えること**: `VisitListView` はリスト／カードの選択をデスクトップ（`sauna_itta_view_mode`）とモバイル（`sauna_itta_view_mode_mobile`）で別々に保存します。共有すると、デスクトップで選んだカード表示のままモバイルで開いたときに、半分の位置のシートへ 1 件目の見出しすら収まりません。
-- **デスクトップの地図移動はサイドバーの幅を差し引くこと**: `MapController` は選択した記録へ `flyTo` するとき、開いている `.sidebar` が地図を覆っている幅（`mapInsets.ts` の `getCoveredWidth()`）の半分だけ中心を左へずらし、マーカーを見えている領域の中央へ置きます（折りたたみ中・モバイル・地図の半分以上を覆う狭い画面ではずらしません）。モバイルのボトムシート分の緯度オフセットとは別の処理です。
-- **訪問リストの行コンポーネント**: `VisitCompactItem` / `VisitCardItem` は表示密度が違うだけなので、props 型と `memo` の比較関数は `components/list/visitItem.ts` の `VisitItemProps` / `areVisitItemPropsEqual` を共有します。片方にだけ props を足すと比較関数の更新漏れで表示が古いまま残るため、個別に再定義しないこと。
-- **テーマフックは 1 本**: 地図側・統計ページとも `hooks/useTheme.ts` を使います。統計ページのように静的プリレンダリングされる画面は `useTheme({ deferred: true })` で開始し、他のクライアント専用初期化と同じタイミングで `syncFromStorage()` を呼ぶこと（マウント直後に既定値でクラスを適用すると、`layout.tsx` のインラインスクリプトが付けた `light-theme` を剥がしてちらつきます）。
-- **タグ集計**: タグの出現回数は `utils/visitStats.ts` の `countTags()` に集約しています（`getPopularTags()` はその薄いラッパー）。コンポーネント内で `visit.tags` を数え直さないこと。
-- **訪問コメント**: コメントの表示は `components/common/VisitComment.tsx` の `VisitComment` 経由にすること（一覧カード・コンパクト行・地図ポップアップ共通）。3 行で省略し、実際にあふれたときだけ「続きを読む」（`aria-expanded`）を出します。CSS の `line-clamp` だけで切ると全文が編集画面でしか読めなくなり、省略しないとポップアップが地図を覆います。空のコメントは何も描画しません。
-- **写真プレビュー**: 写真の拡大は必ず `components/common/VisitImagePreview.tsx` の `VisitImagePreview` 経由にすること（素の `img` に `onClick` を付けるとキーボードから開けません）。同コンポーネントは sanitize 済みの `src` を受け取るため、`sanitizeImageUrl()` の呼び出しは各コンポーネントで 1 レンダーにつき 1 回だけにします。
-- **`data:` URL を URL パーサへ通さないこと**: 画像は最大 1MB の Base64 として保持されるため、`sanitizeImageUrl()` は `data:` を先頭の正規表現だけで判定し、`new URL()` は http(s)・相対パスの検証にのみ使います（40 件 × 1MB で 23ms → 0.01ms）。一覧の各行がレンダーのたびに呼ぶ関数なので、ここに文字列全体を走査する処理を足さないこと。SVG はスクリプトを埋め込めるため `SAFE_DATA_IMAGE` から意図的に除外しています。
-- **アップロードの許可形式と表示の許可形式を混同しないこと**: 受け付ける形式は `utils/apiLimits.json` の `allowedImageMimeTypes`（`utils/image.ts` の `ALLOWED_IMAGE_MIME_TYPES` として公開）が唯一の出所で、`<input accept>`（`IMAGE_INPUT_ACCEPT`）と `useVisitFormState` の取り込み判定（`isAllowedImageFile`）の両方がここから導かれます。バックエンドの `VisitHistoryEntry::ALLOWED_IMAGE_TYPES` との一致は Rails の `test/contract/frontend_api_limits_test.rb` が検査します（`accept="image/*"` へ戻すと、apiモードではフォームを全部埋めて保存した時点で初めて「画像形式が許可されていません。」と弾かれます）。accept 属性はドラッグ&ドロップに効かないため、`handleImageFile` 側の判定を省かないでください。一方 `SAFE_DATA_IMAGE` は「すでに保存されている値を描画してよいか」の判定で、過去の版が受け付けた `image/jpg` / `image/bmp` の記録を表示し続けるために意図的に広く取っています。新しく保存できる形式を変えるときは `apiLimits.json` と Rails 側の定数だけを変えること。こうした記録を取り込むときは `utils/visitImport.ts` の `convertUnsupportedImages()` が許可形式へ変換します（`frontend/AGENTS.md` 参照）。
-- **グラフ**: Recharts の配色・ツールチップは `components/charts/chartTheme.ts` の `getChartColors()` / `getTooltipStyle()` を、空データ表示は `ChartEmptyState` を使うこと。チャート側でテーマ別の色分岐を直書きしないでください。ツールチップだけに具体値を置かず、チャートと兄弟の `.sr-only` テーブルにも全データを出し、キーボード・支援技術から月別件数や評価別件数を取得できる状態を保つこと（`role="img"` の内側へ表を置くと子要素が読み上げ対象から外れます）。
-- **統計ページの履歴平坦化は 1 回だけ**: 訪問履歴の平坦化（`flattenVisitHistory()`）と `status === "visited"` の絞り込みは `useStatsData` の `visitedEntries` に集約しています。グラフやカレンダーは `visits` ではなく `FlatVisitHistoryEntry[]` を props で受け取ること。コンポーネントごとに `flattenVisitHistory(visits)` を呼ぶと、同じ走査を記録件数 × グラフ数だけ繰り返します。
-- **統計ページの順位付けも 1 回だけ**: `rankVisitsByCount()` の呼び出しは `useStatsData` の `rankedVisits` に集約しています。`HomeSaunaCard` / `TopSaunasCard` は `visits` ではなく `RankedVisit[]` を props で受け取ること（カードごとに呼ぶと同じ絞り込みと並べ替えを繰り返します）。
-- **月別件数は 0 件の月も埋めること**: 月別訪問数のグラフは `utils/visitStats.ts` の `getMonthlyVisitCounts()` を使い、最初の訪問月から最後の訪問月まで 0 件の月も並べます。記録のある月だけを並べると、x 軸が飛んでも等間隔に見えて空白期間が読めなくなります。
-- **都道府県が判定できないときは 0 と出さないこと**: サマリーの「都道府県制覇」は `prefectureCount` が 0 のとき数値の代わりに「-」と補足を出します（エリアが地名だけだと常に 0 になり、「1 つも行っていない」と読めてしまうため）。
-- **都道府県制覇は 47 都道府県を北から南の順にすべて並べること**: 並び順は `utils/geo.ts` の `PREFECTURES`（JIS の都道府県コード順）が唯一の出所で、`calculateStats()` の `prefectures` も `comparePrefectures()` で同じ順に並べます。`PrefectureSection` は行った都道府県を塗り、未訪問は破線の枠だけで同じ位置に出し、制覇率を `role="progressbar"` で示します。五十音順や行った都道府県だけの表示へ戻すと、どの地方が残っているかが読めません。一覧に無い名前（エリアの表記揺れ）は行ったものとして末尾に残します。
-- **都道府県制覇は広い画面で日本地図の形に並べること**: `PrefectureSection` は同じ `ul`（読み上げの順は北から南のまま）を、1024px 以上だけ 14 列の grid にして各 `li` の `style`（`gridColumn` / `gridRow`）で `utils/geo.ts` の `PREFECTURE_TILES` の位置に置きます。マスに収まらない「県・府・都」は `splitPrefectureSuffix()` で分けて `.prefectureSuffix` に入れ、見た目だけ隠します（`display: none` にすると読み上げからも消えます）。狭い画面は従来のチップの並びです。横に `PREFECTURE_REGIONS`（8 地方）ごとの制覇数を並べます。配置を変えるときは `geo.test.ts` の「重ならない位置」の検査を通してください。
-- **一覧カードは選んだときだけ経路と「また行った」を出すこと**: `VisitCardItem` の `.sauna-card-footer-actions` は `isSelected` のときだけ描画します（コンパクト行の展開時と同じ）。全カードに枠線のボタンが 2 つずつ並ぶと、一覧の大半がボタンの列になって記録の中身が埋もれます。エリアと満足度は `.sauna-card-summary` の 1 行にまとめ、狭い幅ではエリアだけを省略します。
-- **統計画面は年で絞り込めること**: `useStatsData` は読み込んだ記録（`allVisits`）を `utils/visitStats.ts` の `filterVisitsByYear()` で選んだ年に絞り込んでから、サマリー・平坦化・順位付けのすべてへ渡します（一部だけ全期間のままにすると、同じ画面の数字同士が食い違います）。行った記録はその年の履歴だけに作り直し（`syncLatestFromHistory()` で本体の値も揃え、旧形式の `visitCount` は数えない）、その年に行っていない記録は除きます。行きたい記録は期間に関係しないため残します。年の選択肢は `getVisitYears()`（新しい順）で、`YearFilter`（`role="group"` ＋ `aria-pressed`、年が 1 つだけなら描画しない）がヘッダーの直下に出します。記録が読み込み直されて選んでいた年が無くなったときは全期間へ戻します。
-- **統計画面の並びはサマリー → 月別訪問数・満足度分布 → 訪問カレンダー → ホームサウナ・TOP 5 → タグ → 都道府県**: 数字、傾向、個別の記録の順に確認できる構成を維持します。カレンダーの年別集計・初期表示月は変更しません。
-- **訪問カレンダーのカードには年間ヒートマップを並べること**: `VisitCalendar` はカードの上に `VisitHeatmap`（直近 53 週、最後に訪問した日を含む週が右端。年を選んでいるときはその年の大みそかを含む週が右端で、見出しも「N年は」。ただし今年は先の空白の週を並べないよう最後に訪問した日のまま）をカード幅いっぱいに、下に月のカレンダーを置きます。マスの組み立ては `utils/visitHeatmap.ts` の `buildVisitHeatmap()`、最新の訪問日は `getLatestVisitDate()`（カレンダーの初期月と共有）です。マスは見た目用（`aria-hidden`）で、読み上げには期間と訪問日数の要約を `role="img"` の `aria-label` で渡します。段階のクラス名はテンプレートリテラルで組み立てず、参照表（`LEVEL_CLASS`）から引くこと（`tokens.test.ts` のクラス名検査が追えなくなる）。マスの大きさは CSS のローカル変数を使わず固定値で書きます（`tokens.test.ts` は `base.css` に無い変数を未定義として扱う）。
-- **訪問カレンダーの横に月の訪問一覧を並べること**: `VisitCalendar` はヒートマップの下の段（`.calendarBody`、860px 以上で 2 列）にカレンダーと `MonthVisitList` を並べます。一覧は表示中の月（`onActiveStartDateChange` の `view === "month"` のときだけ更新し、年の表示へ切り替えても前の月のまま）の訪問を `utils/visitStats.ts` の `getVisitEntriesInMonth()` で日付順に出し、日を選ぶとその日の訪問だけに絞り込みます（「N月の訪問をすべて表示」で戻す）。選んだ日はローカル state（`pickedDay`）で持ち、`date` では判定しないこと（初期値が今日のため、選んでいなくても絞り込まれます）。カレンダーには `locale="ja-JP"` を指定します（未指定だとブラウザの言語に従い、英語環境では「August 2025」「SUN MON」になります）。カレンダーの表示位置（`activeStartDate`）は制御しているため、年・10 年の表示への切り替えでも必ず更新してください（月の表示だけで更新すると、年の表示で前後へ移れなくなります）。
-- **月別訪問数の目盛りは月の数で刻みを決めること**: `MonthlyVisitsChart` は `getMonthTicks()`（6 か月以内は毎月、12 か月以内は 2 か月、36 か月以内は 3 か月、72 か月以内は 6 か月、それ以上は 1 月だけ。1 月を起点に揃える）を `ticks` に渡し、目盛りは `formatMonthTick()` の「3月」の形にします（年は年の境目の縦線のラベルが示す）。Recharts の自動の間引きに戻すと「2024-03, 2024-06, 2024-09, 2024-11」のように間隔が不揃いになります。
-- **月別訪問数には平均の横線を引くこと**: `MonthlyVisitsChart` は 0 件の月も含めた月平均を `ReferenceLine`（破線、「平均 N回」）で示し、同じ値を `aria-label` の要約にも入れます。棒は `barCategoryGap="30%"`・`maxBarSize={28}` で間を空けます（毎月の件数が近いと、太い棒が接して 1 枚の面に見え、多い月・少ない月が読めません）。
-- **訪問カレンダーの初期表示は最後に訪問した月**: `VisitCalendar` は表示位置（`activeStartDate` の state の初期値）を `visitDates` の最新日の月に合わせます。年を切り替えたときに開き直すよう、`page.tsx` は `key` に年を渡して作り直します。今月を開くと、今月に訪問が無い利用者には空のカレンダーが表示されます。
-- **訪問回数の順位は 2 回以上行った施設だけで付けること**: どの施設も 1 回ずつのときに訪問回数で並べると、全員同率で五十音順の先頭が「1 位」になるだけです。`utils/visitStats.ts` の `REPEAT_VISIT_MIN_COUNT`（2）を境に、`HomeSaunaCard` は条件を伝える案内に切り替え（カードを消すと TOP 5 と並ぶ 2 列の片側が空くため）、`TopSaunasCard` は `getRepeatVisits()` の施設だけを並べ、1 つも無いときは `sortRankedByRating()` の満足度順（見出しも「満足度の高い施設 TOP 5」、回数とバーは出さない）に切り替えます。
-- **MY HOME SAUNA のカードは日付の行を下端に寄せること**: `HomeSaunaCard` は右隣の TOP 5 と高さが揃うため、`justify-content: space-between` で縦に散らすと施設名と割合のバーの間が大きく空きます。上から詰めて並べ、最新の感想（`.homeSaunaComment`、2 行で省略）を添え、初訪問・最新訪問の行（`.homeSaunaFooter`）だけを `margin-top: auto` で下端に置きます。日付は `formatShortDate()` ＋ `<time dateTime>` で表示します。
-- **統計画面の空状態は `StatsEmptyState` を使うこと**: 記録が 0 件のときは `variant="none"`、行きたいだけ（`stats.visitedCount === 0`）のときは `variant="wishlistOnly"` を出します。グラフ・ランキング・カレンダーは行った記録だけから集計するため、行きたいだけのときは空のカードを並べず、空状態＋サマリー＋タグクラウドだけにします。構成は地図側の `VisitListEmpty` と同じ「アイコン＋見出し＋説明＋操作」に揃えます。
-- **タグクラウドは先頭だけを出すこと**: `TagCloudCard` は件数の多い順に `TAG_CLOUD_INITIAL_COUNT` 件だけを表示し、残りは「すべて表示」（`aria-expanded` / `aria-controls`）で開きます。全種類を並べると 100 件を超える同じ大きさのチップの壁になり、よく使うタグが埋もれます。1 回しか付いていないタグは `.tagPillRare` で控えめにします。
-- **満足度の配色は順序のある段階色にすること**: ★1〜★5 の色は `chartTheme.ts` の `getChartColors(theme).rating` から取り、色相を変えずアプリのアンバーの明るさ・彩度の段階で並べます（ダークは高い評価ほど明るく、ライトは高い評価ほど濃く。`chartTheme.test.ts` が輝度の順を検査します）。緑・青・赤のように色相で分けると、どれが高い評価なのかを凡例を見ないと読めません。チャート側に色を直書きしないこと。
-- **満足度分布は凡例を出すこと**: `RatingDistributionChart` はドーナツの横に ★5〜★1 の件数と割合の凡例を並べます（0 件の評価も薄く表示）。色だけでは何点の割合か読み取れません。インポートした記録は 3.5 のような小数の評価を持てるため、四捨五入して ★1〜★5 のどれかに数えます（そのままのキーで数えると分母にだけ入り、凡例の割合の合計が 100% になりません）。凡例は見た目用（`aria-hidden`）で、読み上げは兄弟の `.sr-only` テーブルが担います。
-- **記録期間は長さを主の値にすること**: サマリーの「記録期間」は他のカードと同じ「大きな数値＋単位」の形で `SummaryGrid` の `formatPeriodLength()`（始まりと終わりの月を含めた「N ヶ月」「N 年 M ヶ月」）を出し、範囲は下の `.statNote` に `YYYY.MM 〜 YYYY.MM`、日単位の期間は `title` と `<time dateTime>` に残します。範囲そのものを主の値にすると、このカードだけ小さな文字で 2 行に折り返し、サマリーの文字の大きさと高さが揃いません。サマリーの見出しも 1 行に収まる短さにします。延べ訪問回数のカードには `calculateStats()` の `repeatVisitedCount`（`REPEAT_VISIT_MIN_COUNT` 回以上行った施設の数）を「うち再訪 N 施設」として `.statNote` に添えます（0 件なら「どの施設も 1 回ずつ」）。どの施設も 1 回ずつだと延べ回数と「行った施設」が同じ数字で並ぶだけになるためです。施設のカードは見出しを「行った施設」、値を行った施設の数にし、行きたいの件数は `.statNote` の「ほかに行きたい N 件」に回します（「施設数 97 行った / 2 行きたい」の形に戻すと、97 が何の数かを読み取りにくくなります）。`.statCard` は値を見出しの直後に置く（`justify-content: flex-start`）こと。`space-between` に戻すと、補足の無いカードだけ値が下端へ寄り、同じ行で数字の高さが揃いません。
-- **同じ数字を 2 か所で計算しないこと**: 平均満足度は `calculateStats()` の `stats.avgRating` が唯一の出所で、`RatingDistributionChart` は `avgRating` を props で受け取って表示します（グラフ側で再計算すると、サマリーと中央表示の数字がいずれ食い違います）。
+## 2. 構成・ユーティリティ
+
+### コンポーネント
+- `VisitList` / `VisitForm` / `DesktopSidebar` / `ShareModal` は Context から集めて `*View` へ渡すだけのコンテナ。`Partial<...ViewProps>` で props を上書きする方式を復活させない。テストは `*View` を描画する。
+- PC（`DesktopSidebar`）とモバイル（`BottomSheet` / `MobileNavBar`）の責務を分ける。`MOBILE_BREAKPOINT = 768` は「768px 未満がモバイル」で、CSS は `max-width: 767px` / `min-width: 768px`。
+- ボトムシートの1段移動（タップ・↑↓・フリック）は `SNAP_ORDER` / `stepSnap()` に集約し、端では `onSnapChange` を呼ばない。選択中の施設があれば、シート上部のバッジからワンタップで最小化できる。
+- 有効な絞り込み条件は `QuickFilterChips` に並べ、個別に解除できるようにする。クイックフィルターは満足度4以上と最頻の地域・タグを各1件だけ出し、「地域・タグ」の詳細フィルターで全地域・全タグを名前付きの select から選べる。候補に無い選択済みの値も消さない。
+- `components/common/` は1ファイル1コンポーネントで、利用側は個別ファイルから import する（`common/index.ts` は地図専用モジュールも再エクスポートするため一覧・フォームから経由しない）。
+- `VisitCompactItem` / `VisitCardItem` は `components/list/visitItem.ts` の `VisitItemProps` / `areVisitItemPropsEqual` を共有する。
+- テーマは `hooks/useTheme.ts` の1本。静的プリレンダリングされる統計ページは `useTheme({ deferred: true })` で始め、クライアント初期化と同時に `syncFromStorage()` を呼ぶ（ちらつき防止）。
+
+### ユーティリティ（`utils/`）
+- 純粋関数は `utils/` に置き単体テストを書く。履歴操作は `visitHistory.ts`、localモードの保存値の復元は `savedVisits.ts`、統計は `visitStats.ts`。
+- `utils/` 内同士は個別ファイルから import する（`"../utils"` 経由は循環 import で `undefined` になる）。
+- 専用関数を使い、同じ処理を書き直さない:
+
+| 用途 | 使う関数 |
+| --- | --- |
+| タグ文字列の分解（`,`・`，`・`、`、重複除去） | `form.ts` の `toNormalizedTags()` |
+| 緯度経度の範囲判定 | `geo.ts` の `isInBounds()` |
+| 検索（過去の履歴のコメントも対象） | `search.ts` の `createSearchRegex()` / `matchesSearchKeyword()` |
+| 保存ボタンを止める理由 | `form.ts` の `getSubmitBlockedReason()` |
+| ステータス判定（`visit.status ?? "visited"` を書かない） | `visitStatus.ts` の `getVisitStatus()` / `isVisited()` / `isWishlist()` |
+| 訪問回数 / 回数順位 | `visitHistory.ts` の `getVisitCount()` / `visitStats.ts` の `rankVisitsByCount()` |
+| タグ集計 | `visitStats.ts` の `countTags()` |
+| 今日・N日前（UTC ではなくローカル日付） | `date.ts` の `getTodayDate()` / `getDateDaysAgo()` |
+| localStorage の読み書き（例外を握る） | `storage.ts` の `readStorage()` / `writeStorage()` |
+
+- `vitest.config.ts` の `TZ=Asia/Tokyo` を外さない（日付関数のテストが CI の UTC で落ちる）。
+- `writeStorage()` の戻り値は保存成否（容量超過の通知に使う）。読めないときの既定値は `readStorage(key, onErrorValue)` の第2引数で渡す。
+- **最新履歴の本体への写しは `syncLatestFromHistory()` だけ**: 本体の `date` / `comment` / `rating` / `image` は履歴末尾の写し。`createNewVisit()` / `buildHistoryUpdate()` / `normalizeVisits()` / `getVisitsWithRemovedHistory()` が共有し、フォームからの履歴1件は `buildHistoryEntry()` で作る。履歴は日付の昇順（同日は追加順）に並べてから写す（apiモードの `order(:visited_on, :created_at)` と揃える）。「前回の記録を修正」で書き換える履歴は `id` を引き継ぐ。訪問回数は第2引数で渡し、履歴削除の経路だけ渡さない（残件数に揃える）。
+
+### localモードの保存値
+- `loadSavedVisits()` は保存があれば保存側だけを返す。同梱JSON（`src/data/sauna-visits.json`）を連結しない（`savedVisits.test.ts`）。同梱JSONの zod 検証は保存が無い／読めないときだけ。
+- **読めなかった保存値を捨てない**: 検証に通らない要素は `unreadable` として生の値のまま返し、`LocalVisitRepository.persist()` が末尾へ書き戻す（件数は `useSaunaVisits` がトーストで伝える）。保存値全体が壊れているときも生の値を `unreadable` の1要素にする。
+- **`LocalVisitRepository` は保存値をキャッシュしない**: 更新系は毎回 `load()` してから変更を当てる（別タブの保存を上書きしないため）。localモードの `useSaunaVisits` は `storage` イベントで `reload()` する。履歴削除は `findHistoryEntryIndex()`（ID、無ければ日付・感想・評価・写真の一致）で保存値の位置を探し直し、無ければ `not_found`、残り1件なら `last_history` で失敗させる。
+
+### 表示
+- 日付は `formatDisplayDate()`（カード・ポップアップ・削除確認）／`formatShortDate()`（コンパクト行・履歴一覧・シェア画面）を通し、`<time dateTime={保存値}>` で包む。
+- **行きたい記録**: 日付を出さない（`VisitMetaInfo` に `isWishlist` を渡す。シェア画面も同じ）。評価は `getDisplayRating()` を通して 0 にする（保存値は変えない）。満足度の絞り込み（`minRating`）と満足度順も `getDisplayRating()` を使う。タグは `getDisplayTags()` で「行きたい」を外す（文言の出所は `WISHLIST_LABEL`）。
+- `RatingStars` の `showUnrated` は行った記録のカード・ポップアップだけに付ける（行きたい・コンパクト行には付けない）。
+- 一覧のタグを押したら `filters.selectedTag` を設定する（`search` に入れない）。
+- コンパクト行: 1行目は施設名だけ（最大2行。星は12px）、エリアと「N回 · 最終 日付」は2行目の `.sauna-compact-meta`（省略するのはエリアだけ）。右列 `.sauna-compact-side-info` は行ったなら星、行きたいなら `WishlistChip compact`、右端に開閉の `.sauna-compact-chevron`。
+- 一覧カードの `.sauna-card-footer-actions`（経路・また行った）は `isSelected` のときだけ描画。エリアと満足度は `.sauna-card-summary` の1行にまとめる。
+- コメントは `VisitComment`（3行で省略し、あふれたときだけ「続きを読む」）、写真の拡大は `VisitImagePreview` を通す。`sanitizeImageUrl()` は1レンダー1回。
+- `sanitizeImageUrl()` は `data:` を先頭の正規表現だけで判定し `new URL()` に通さない（1MB の Base64 を走査しない）。SVG は `SAFE_DATA_IMAGE` から除外する。
+- **アップロード可能な形式と表示可能な形式を分ける**: 受け付ける形式は `apiLimits.json` の `allowedImageMimeTypes`（`ALLOWED_IMAGE_MIME_TYPES`）が唯一の出所で、`<input accept>`（`IMAGE_INPUT_ACCEPT`）と `isAllowedImageFile` の両方がここから導く（ドラッグ&ドロップに accept は効かないので判定を省かない）。`SAFE_DATA_IMAGE` は保存済みの値（`image/jpg` / `image/bmp` を含む）を表示するために広く取る。
+
+### 登録フォーム
+- `VisitFormView` は `FormSection` で「場所」→「記録の内容」→「タグ」→「これまでの訪問」（編集時のみ）の順。サウナ名は場所の直後、ステータスで出し分ける項目は「記録の内容」の中に置く。
+- 新規登録では満足度・感想・写真・タグを「詳しく記録する（任意）」の `details` に入れて閉じておき、編集時は開いて始める（閉じても値を保持）。行った日の必須、行きたい時の写真非表示、保存時のタグ確定は維持する。
+- 「新しい訪問を追加／前回の記録を修正」は `.segmented` の `HistoryAppendField` で示し、`withAppendHistory()` を通す（追加では前回の写真を外し、修正へ戻して写真が空なら前回の写真に戻す）。「保存のしかた」は保存済みステータスが「行った」の記録だけに出す（`editingStatus`）。
+- 満足度は `role="radiogroup"` + `role="radio"`（`aria-checked` は選んだ星だけ）で、矢印キーで上下し、選択中の星をもう一度押すと 0 に戻す。
+- **入力不足の保存ボタンは押せる状態で案内**: 場所・サウナ名が足りないとき（`getSubmitFixTarget()`）は `aria-disabled` にし、押されたら足りない箇所へ案内する（場所は先頭へ戻して `.location-status.is-attention`、サウナ名はフォーカス）。`disabled` は保存中・画像処理中だけ。場所の未選択の理由は `hideBlockedReason` で `.sr-only` にする。
+- 「また行った」（`common/RevisitButton.tsx`）は `onEdit(visit, { revisit: true })` で開き、`toRevisitFormState()` で今日・空の感想と評価・追加の状態にする。地図ポップアップで塗りのボタンはこれだけ。
+- `useAreaFromLocation` は新規登録中かつエリアが空のときだけ、場所の選択から `AREA_LOOKUP_DELAY_MS` 待って `reverseGeocodeArea()` で補う（最後の1回だけ送る、入力し始めたら取り消す）。接続先は `NEXT_PUBLIC_GEOCODING_ENDPOINT` の `/search` を `/reverse` にしたもので、`/search` で終わらなければ行わない。
+- タグ候補は `getTagSuggestions()`（よく使うタグ → `PRESET_TAGS`、`TAG_SUGGESTION_LIMIT` 件、「行きたい」除外）を `VisitForm` が計算して渡す。
+- **地点検索（公共 Nominatim の利用方針）**: `LocationSearchInput` は検索ボタンか Enter でだけ `searchLocation()` を呼ぶ（デバウンス検索にしない）。1秒のクールダウンと同一語句のキャッシュを維持し、`User-Agent` は付けない（禁止ヘッダ）。`AbortError` だけ空配列にし、他の失敗は再送出する。応答は `NominatimRawResultSchema` で検証し、座標が不正な結果を除く。
+
+### 地図
+- `InitialViewFitter` は最初の読み込み時に1回だけ、絞り込み前の全件へ `fitBounds` する（覆われた分は `mapInsets.ts` の `getCoveredWidth()` / `getCoveredHeight()`。ディープリンクで移動する予定なら `skip`）。`MapContainer` は `zoomSnap={0.25}`。
+- `VisitMarkers` は選択中・編集中だけクラスタの外に置く。行きたいを含むクラスタは `isWishlistIcon()` で判定して緑の星（`.sauna-cluster-wishlist`）を付け、キャッシュキーにも含める。`areVisitMarkersPropsEqual` は記録を参照で比べる（`id`・座標だけだと編集が反映されない）。
+- 選択時は `SELECT_ZOOM`（13）まで寄せる（拡大済みなら縮小しない）。モバイルのシート分の緯度オフセットはズーム14で 0.0045、1段ごとに半分。デスクトップはサイドバーが覆う幅の半分だけ中心をずらす（折りたたみ中・モバイル・半分以上覆う狭い画面は除く）。
+- `SelectedLocationFocus` は選んだ場所が表示範囲外のときだけ `flyTo` する。
+- モバイルの場所選択中は `MobileLocationPickHint`（`SaunaMap.tsx`）が案内バーの下に `LocationSearchInput` を出し、`fillFormFromPlace()` → `handleLocationSelect()` で進める。フォーム値を購読するのでこの小さなコンポーネントに閉じ込める。`role="status"` は `.pin-hint-main` だけに付ける。
+- 一覧のリスト／カードの選択はデスクトップ（`sauna_itta_view_mode`）とモバイル（`sauna_itta_view_mode_mobile`）で別々に保存する。
+
+### 統計画面
+- 並びはサマリー → 月別訪問数・満足度分布 → 訪問カレンダー → ホームサウナ・TOP 5 → タグ → 都道府県。
+- 平坦化（`flattenVisitHistory()` → `visitedEntries`）と順位付け（`rankedVisits`）は `useStatsData` で1回だけ行い、各カードは `FlatVisitHistoryEntry[]` / `RankedVisit[]` を props で受け取る。平均満足度は `stats.avgRating` が唯一の出所。
+- 年の絞り込み: `useStatsData` は `filterVisitsByYear()` で絞ってからすべての集計へ渡す（行った記録はその年の履歴に作り直し `visitCount` は数えない、行きたいは残す）。選択肢は `getVisitYears()`、`YearFilter` は `role="group"` + `aria-pressed`（年が1つなら描画しない）。選んだ年が無くなったら全期間へ戻す。
+- 空状態は `StatsEmptyState`（0件は `variant="none"`、行きたいだけは `variant="wishlistOnly"` で空状態＋サマリー＋タグクラウドだけ）。
+- グラフの配色・ツールチップは `chartTheme.ts` の `getChartColors()` / `getTooltipStyle()`、空データは `ChartEmptyState`。全データを兄弟の `.sr-only` テーブルにも出す（`role="img"` の内側に置かない）。
+- 満足度の色は `getChartColors(theme).rating` のアンバーの明度段階（`chartTheme.test.ts`）。`RatingDistributionChart` は ★5〜★1 の凡例（`aria-hidden`）を出し、小数の評価は四捨五入して数える。
+- 月別訪問数は `getMonthlyVisitCounts()` で 0 件の月も埋め、目盛りは `getMonthTicks()` / `formatMonthTick()`、0件の月を含む平均を `ReferenceLine` と `aria-label` に出す。棒は `barCategoryGap="30%"`・`maxBarSize={28}`。
+- 訪問カレンダー: 上に `VisitHeatmap`（`buildVisitHeatmap()`、直近53週。年選択時はその年末の週が右端、今年は最終訪問日まで）、下の `.calendarBody` にカレンダーと `MonthVisitList`（`getVisitEntriesInMonth()`）。初期表示は最終訪問月（`getLatestVisitDate()`、`page.tsx` は `key` に年を渡す）。選んだ日は `pickedDay` で持つ（`date` で判定しない）。`locale="ja-JP"` を指定し、`activeStartDate` は年・10年表示への切り替えでも更新する。ヒートマップの段階クラスは `LEVEL_CLASS` から引き、マスの大きさは固定値で書く（`tokens.test.ts` の検査のため）。
+- 回数の順位は `REPEAT_VISIT_MIN_COUNT`（2）回以上の施設だけで付ける。該当が無いとき `HomeSaunaCard` は条件の案内、`TopSaunasCard` は `sortRankedByRating()` の満足度順に切り替える。`HomeSaunaCard` は上から詰め、`.homeSaunaFooter` だけ `margin-top: auto`。
+- サマリー: 「記録期間」は `formatPeriodLength()` を主の値にし範囲は `.statNote`。延べ回数には `repeatVisitedCount` を添え、施設カードは「行った施設」の数を主にして行きたいは `.statNote`。`.statCard` は `justify-content: flex-start`。都道府県が判定できず 0 のときは「-」。
+- 都道府県制覇は `PREFECTURES`（JIS順）で47件すべてを並べ（`comparePrefectures()`）、未訪問は破線、制覇率は `role="progressbar"`。1024px 以上は `PREFECTURE_TILES` で日本地図の形に配置し（`geo.test.ts`「重ならない位置」）、接尾辞は `splitPrefectureSuffix()` で見た目だけ隠す。`PREFECTURE_REGIONS` ごとの制覇数を並べる。
+- タグクラウドは `TAG_CLOUD_INITIAL_COUNT` 件だけ出し、残りは「すべて表示」。1回だけのタグは `.tagPillRare`。
 
 ## 3. パフォーマンス
-- 訪問リスト（`VisitList.tsx`）は全件を一度に描画せず、`INITIAL_RENDER_COUNT` 件から `IntersectionObserver` で `CHUNK_SIZE` ずつ描画を伸ばす増分レンダリング方式です。描画件数は state ではなくレンダー中に導出しているため、`useEffect` 内で `setState` を呼ぶ実装（React Compiler / `react-hooks/set-state-in-effect` に抵触）へ戻さないでください。選択中の記録へのスクロール（`useIncrementalList`）は `selectedId` の変化だけで行い、依存配列に描画件数（`visibleCount`）を戻さないこと（一覧を読み進めて追加読み込みが走るたびに、選択中の行へ引き戻されます）。
 
-## 一覧・登録の情報整理
+- 訪問リストは `INITIAL_RENDER_COUNT` 件から `IntersectionObserver` で `CHUNK_SIZE` ずつ増やす。描画件数はレンダー中に導出し、effect で `setState` しない。選択中へのスクロール（`useIncrementalList`）は `selectedId` の変化だけで行い、依存配列に `visibleCount` を入れない。
 
-- クイックフィルターは満足度4以上と最頻の地域・タグを各1件だけ出し、それ以外の有効な条件は解除できるチップにします。「地域・タグ」から詳細フィルターを開閉し、全地域・全タグを名前付きのselectから選べます。候補にない選択済みの値も消さずに残してください。
-- 新規登録では満足度・感想・写真・タグを「詳しく記録する（任意）」のdetailsにまとめて初期状態で閉じます。編集時は開いて開始し、閉じても入力値を保持します。行った日の必須条件、行きたい時の写真非表示、保存時のタグ確定は維持してください。
+## 4. インポート・エクスポートの層
 
-- `useVisitSession`は初回読み込み・再読み込み・セッション再取得の世代を共有し、最新の操作だけが一覧・認証・エラー・読み込み中状態を反映します。ログアウト後のリセットとアンマウントでは古い取得を無効化し、無効化された`reload`は`false`を返します。`ApiVisitRepository`もセッション取得の世代を管理し、古い応答で内部のCSRFトークンや認証状態を戻さないようにします。
-
-## インポート・エクスポートの責務分離
-
-- `utils/visitImport.ts`はJSON検証・重複除外・正規化・画像URL除外・チャンク分割と結果型・エラー型を持つ、Reactやファイル入出力に依存しないモジュールです。利用側はフックを経由せず、このファイルから直接importしてください。
-- `services/visitImportExport.ts`はファイル読み込み・取り込み実行・再読み込み・Blob URLによるJSONダウンロードを受け持ちます。取り込みの進捗は件数のコールバックで返し、トーストやReactへの依存を持ち込まないでください。
-- `useVisitImportExport`は処理中状態・入力要素のref・操作関数の参照安定化・通知だけを受け持ちます。既存記録はファイル検証後に`getVisits()`で取得し、確定済み件数・重複スキップ・再読み込み失敗・旧画像URLの除外についての通知を維持してください。写真を外した・変換できなかった注記は、追加が0件のトーストにも付けます（写真を外した記録がサーバーで重複として弾かれても、外したこと自体は伝えるため）。
+- `utils/visitImport.ts`: 検証・重複除外・正規化・画像URL除外・チャンク分割・結果型・エラー型。React とファイル入出力に依存させず、利用側は直接 import する。
+- `services/visitImportExport.ts`: ファイル読み込み・取り込み・再読み込み・Blob URL のダウンロード。進捗は件数のコールバックで返し、トーストや React に依存させない。
+- `hooks/useVisitImportExport.ts`: 処理中状態・input の ref・操作関数の安定化・通知だけ。既存記録はファイル検証後に `getVisits()` で取る。確定件数・重複スキップ・再読み込み失敗・画像URL除外の通知を維持し、写真を外した／変換できなかった注記は追加0件のトーストにも付ける。

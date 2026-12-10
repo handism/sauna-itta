@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# 同じPRへ続けてpushしたときは古い実行を止める。mainへのpushは各コミットの結果を残すため止めない
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   frontend:
     runs-on: ubuntu-latest
