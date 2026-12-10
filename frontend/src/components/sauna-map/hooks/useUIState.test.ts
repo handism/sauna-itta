@@ -5,9 +5,8 @@ import { useUIState } from "./useUIState";
 describe("useUIState", () => {
   it("should initialize with all modals closed", () => {
     const { result } = renderHook(() => useUIState());
-    expect(result.current.activeModal).toBeNull();
     expect(result.current.isShareViewOpen).toBe(false);
-    expect(result.current.isFilterModalOpen).toBe(false);
+    expect(result.current.isFilterPanelOpen).toBe(false);
     expect(result.current.isDeleteConfirmOpen).toBe(false);
     expect(result.current.isMobileMenuOpen).toBe(false);
   });
@@ -30,21 +29,39 @@ describe("useUIState", () => {
     expect(result.current.isFilterPanelOpen).toBe(false);
   });
 
-  it("should close modal via closeModal", () => {
+  it("開いているモーダルを閉じる操作だけが閉じる", () => {
     const { result } = renderHook(() => useUIState());
 
     act(() => {
       result.current.openDeleteConfirm();
     });
+    expect(result.current.isDeleteConfirmOpen).toBe(true);
 
+    // 別のモーダルを閉じる操作では、削除確認は閉じない
+    act(() => {
+      result.current.closeShareView();
+    });
     expect(result.current.isDeleteConfirmOpen).toBe(true);
 
     act(() => {
-      result.current.closeModal();
+      result.current.closeDeleteConfirm();
     });
-
-    expect(result.current.activeModal).toBeNull();
     expect(result.current.isDeleteConfirmOpen).toBe(false);
+
+    act(() => {
+      result.current.openShareView();
+    });
+    expect(result.current.isShareViewOpen).toBe(true);
+
+    act(() => {
+      result.current.closeDeleteConfirm();
+    });
+    expect(result.current.isShareViewOpen).toBe(true);
+
+    act(() => {
+      result.current.closeShareView();
+    });
+    expect(result.current.isShareViewOpen).toBe(false);
   });
 
   it("should toggle mobile menu", () => {
