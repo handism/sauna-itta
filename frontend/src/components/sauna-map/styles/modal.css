@@ -373,17 +373,6 @@
   }
 }
 
-@keyframes slideUp {
-  from {
-    transform: translateY(100%);
-    opacity: 0.8;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
 /* ErrorBoundary */
 .error-boundary-overlay {
   display: flex;
