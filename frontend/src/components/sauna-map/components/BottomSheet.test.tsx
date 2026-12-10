@@ -98,4 +98,112 @@ describe("BottomSheet", () => {
     renderSheet("half");
     expect(screen.queryByText("3件表示中")).toBeNull();
   });
+
+  it("最上段でタップすると最小へ戻る", () => {
+    renderSheet("full");
+
+    fireEvent.click(screen.getByRole("button", { name: "パネルを閉じる" }));
+    expect(onSnapChange).toHaveBeenCalledWith("min");
+  });
+
+  it("最上段で ArrowUp を押しても通知しない", () => {
+    renderSheet("full");
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "パネルを閉じる" }), { key: "ArrowUp" });
+    expect(onSnapChange).not.toHaveBeenCalled();
+  });
+
+  describe("スワイプ", () => {
+    let now = 0;
+
+    beforeEach(() => {
+      now = 1_000;
+      vi.spyOn(Date, "now").mockImplementation(() => now);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    /** startY から endY まで、elapsedMs かけて指を動かす */
+    function swipe(handle: HTMLElement, startY: number, endY: number, elapsedMs: number) {
+      fireEvent.touchStart(handle, { touches: [{ clientY: startY }] });
+      fireEvent.touchMove(handle, { touches: [{ clientY: endY }] });
+      now += elapsedMs;
+      fireEvent.touchEnd(handle, { changedTouches: [{ clientY: endY }] });
+    }
+
+    const sheet = () => screen.getByRole("region", { name: "ボトムシートパネル" });
+
+    it("ドラッグ中はクラスと移動量を付け、指を離すと元に戻す", () => {
+      renderSheet("half");
+      const handle = screen.getByRole("button", { name: "パネルを最大化する" });
+
+      fireEvent.touchStart(handle, { touches: [{ clientY: 400 }] });
+      expect(sheet()).toHaveClass("is-dragging");
+
+      fireEvent.touchMove(handle, { touches: [{ clientY: 430 }] });
+      expect(sheet().style.getPropertyValue("--drag-offset-y")).toBe("30px");
+
+      now += 1_000;
+      fireEvent.touchEnd(handle, { changedTouches: [{ clientY: 430 }] });
+      expect(sheet()).not.toHaveClass("is-dragging");
+      expect(sheet().style.getPropertyValue("--drag-offset-y")).toBe("0px");
+      // 遅く短いドラッグはスナップを変えない
+      expect(onSnapChange).not.toHaveBeenCalled();
+    });
+
+    it("端を越えて引っぱると移動量を 1/4 に抑える", () => {
+      renderSheet("full");
+      const handle = screen.getByRole("button", { name: "パネルを閉じる" });
+
+      fireEvent.touchStart(handle, { touches: [{ clientY: 400 }] });
+      fireEvent.touchMove(handle, { touches: [{ clientY: 300 }] });
+      expect(sheet().style.getPropertyValue("--drag-offset-y")).toBe("-25px");
+      cleanup();
+
+      renderSheet("min");
+      const minHandle = screen.getByRole("button", { name: "パネルを開く" });
+      fireEvent.touchStart(minHandle, { touches: [{ clientY: 400 }] });
+      fireEvent.touchMove(minHandle, { touches: [{ clientY: 480 }] });
+      expect(sheet().style.getPropertyValue("--drag-offset-y")).toBe("20px");
+    });
+
+    it("50px を超えて上へゆっくり動かすと 1 段上げる", () => {
+      renderSheet("min");
+      swipe(screen.getByRole("button", { name: "パネルを開く" }), 500, 440, 1_000);
+      expect(onSnapChange).toHaveBeenCalledWith("half");
+    });
+
+    it("50px を超えて下へゆっくり動かすと 1 段下げる", () => {
+      renderSheet("full");
+      swipe(screen.getByRole("button", { name: "パネルを閉じる" }), 300, 360, 1_000);
+      expect(onSnapChange).toHaveBeenCalledWith("half");
+    });
+
+    it("短くても速いフリックなら 1 段動かす", () => {
+      renderSheet("half");
+      // 30px / 50ms = 0.6px/ms（閾値 0.4 を超える）
+      swipe(screen.getByRole("button", { name: "パネルを最大化する" }), 400, 370, 50);
+      expect(onSnapChange).toHaveBeenCalledWith("full");
+    });
+
+    it("強いフリックは最小から最上段・最上段から最小へ一気に動かす", () => {
+      renderSheet("min");
+      swipe(screen.getByRole("button", { name: "パネルを開く" }), 700, 450, 1_000);
+      expect(onSnapChange).toHaveBeenLastCalledWith("full");
+      cleanup();
+
+      renderSheet("full");
+      // 100px / 50ms = 2px/ms（閾値 1.2 を超える）
+      swipe(screen.getByRole("button", { name: "パネルを閉じる" }), 300, 400, 50);
+      expect(onSnapChange).toHaveBeenLastCalledWith("min");
+    });
+
+    it("端の段で同じ向きへ動かしても通知しない", () => {
+      renderSheet("full");
+      swipe(screen.getByRole("button", { name: "パネルを閉じる" }), 400, 340, 1_000);
+      expect(onSnapChange).not.toHaveBeenCalled();
+    });
+  });
 });
