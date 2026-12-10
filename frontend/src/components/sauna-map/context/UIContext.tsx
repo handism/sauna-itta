@@ -26,7 +26,6 @@ export interface UIStateContextType {
   isShareViewOpen: boolean;
   isMobileMenuOpen: boolean;
   isFilterPanelOpen: boolean;
-  isFilterModalOpen: boolean;
   isDeleteConfirmOpen: boolean;
   mobileMenuRef: RefObject<HTMLDivElement | null>;
   toast: ReturnType<typeof useToast>["toast"];
@@ -41,8 +40,6 @@ export interface UIActionsContextType {
   toggleFilterPanel: () => void;
   openFilterPanel: () => void;
   closeFilterPanel: () => void;
-  openFilterModal: () => void;
-  closeFilterModal: () => void;
   openDeleteConfirm: () => void;
   closeDeleteConfirm: () => void;
   showToast: ReturnType<typeof useToast>["showToast"];
@@ -69,7 +66,6 @@ export function UIProvider({ children }: { children: ReactNode }) {
     isShareViewOpen,
     isMobileMenuOpen,
     isFilterPanelOpen,
-    isFilterModalOpen,
     isDeleteConfirmOpen,
     mobileMenuRef,
     openShareView,
@@ -79,8 +75,6 @@ export function UIProvider({ children }: { children: ReactNode }) {
     toggleFilterPanel,
     openFilterPanel,
     closeFilterPanel,
-    openFilterModal,
-    closeFilterModal,
     openDeleteConfirm,
     closeDeleteConfirm,
   } = useUIState();
@@ -107,7 +101,6 @@ export function UIProvider({ children }: { children: ReactNode }) {
       isShareViewOpen,
       isMobileMenuOpen,
       isFilterPanelOpen,
-      isFilterModalOpen,
       isDeleteConfirmOpen,
       mobileMenuRef,
       toast,
@@ -119,7 +112,6 @@ export function UIProvider({ children }: { children: ReactNode }) {
       isShareViewOpen,
       isMobileMenuOpen,
       isFilterPanelOpen,
-      isFilterModalOpen,
       isDeleteConfirmOpen,
       mobileMenuRef,
       toast,
@@ -136,8 +128,6 @@ export function UIProvider({ children }: { children: ReactNode }) {
       toggleFilterPanel,
       openFilterPanel,
       closeFilterPanel,
-      openFilterModal,
-      closeFilterModal,
       openDeleteConfirm,
       closeDeleteConfirm,
       showToast,
@@ -152,8 +142,6 @@ export function UIProvider({ children }: { children: ReactNode }) {
       toggleFilterPanel,
       openFilterPanel,
       closeFilterPanel,
-      openFilterModal,
-      closeFilterModal,
       openDeleteConfirm,
       closeDeleteConfirm,
       showToast,

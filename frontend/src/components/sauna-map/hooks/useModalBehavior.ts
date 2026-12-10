@@ -2,12 +2,19 @@
 
 import { useEffect, useRef } from "react";
 
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
+// 無効な要素や hidden の input は Tab で止まらないため、先頭・末尾の判定から外す
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "textarea:not([disabled])",
+  'input:not([disabled]):not([type="hidden"])',
+  "select:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(", ");
 
 /**
  * モーダル系オーバーレイ（Esc で閉じる・フォーカストラップ・元の要素へのフォーカス復帰・スクロールロック）
- * の挙動を共通化するフック。ConfirmModal / FilterModal / ShareModal / ImageLightbox で共有する。
+ * の挙動を共通化するフック。ConfirmModal / ShareModal / ImageLightbox で共有する。
  */
 export function useModalBehavior(isOpen: boolean, onClose: () => void) {
   const containerRef = useRef<HTMLDivElement | null>(null);
