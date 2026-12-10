@@ -1,5 +1,5 @@
 import { renderHook, act } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { useUIState } from "./useUIState";
 
 describe("useUIState", () => {
@@ -80,5 +80,82 @@ describe("useUIState", () => {
     });
 
     expect(result.current.isMobileMenuOpen).toBe(false);
+  });
+
+  describe("モバイルメニューを外側の操作で閉じる", () => {
+    function openMenuWithElement() {
+      const hook = renderHook(() => useUIState());
+      const menu = document.createElement("div");
+      const inside = document.createElement("button");
+      menu.appendChild(inside);
+      document.body.appendChild(menu);
+      hook.result.current.mobileMenuRef.current = menu;
+
+      act(() => {
+        hook.result.current.toggleMobileMenu();
+      });
+      expect(hook.result.current.isMobileMenuOpen).toBe(true);
+
+      return { ...hook, menu, inside };
+    }
+
+    afterEach(() => {
+      document.body.innerHTML = "";
+    });
+
+    it("メニュー内のポインター操作では閉じず、外側の操作で閉じる", () => {
+      const { result, inside } = openMenuWithElement();
+
+      act(() => {
+        inside.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      });
+      expect(result.current.isMobileMenuOpen).toBe(true);
+
+      act(() => {
+        document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      });
+      expect(result.current.isMobileMenuOpen).toBe(false);
+    });
+
+    it("Escape で閉じ、ほかのキーでは閉じない", () => {
+      const { result } = openMenuWithElement();
+
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+      });
+      expect(result.current.isMobileMenuOpen).toBe(true);
+
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      });
+      expect(result.current.isMobileMenuOpen).toBe(false);
+    });
+
+    it("閉じたらリスナーを外す", () => {
+      const { result } = openMenuWithElement();
+      const removeSpy = vi.spyOn(document, "removeEventListener");
+
+      act(() => {
+        result.current.closeMobileMenu();
+      });
+
+      expect(removeSpy).toHaveBeenCalledWith("pointerdown", expect.any(Function));
+      expect(removeSpy).toHaveBeenCalledWith("keydown", expect.any(Function));
+      removeSpy.mockRestore();
+    });
+  });
+
+  it("フィルターパネルを open / toggle で開閉できる", () => {
+    const { result } = renderHook(() => useUIState());
+
+    act(() => {
+      result.current.openFilterPanel();
+    });
+    expect(result.current.isFilterPanelOpen).toBe(true);
+
+    act(() => {
+      result.current.toggleFilterPanel();
+    });
+    expect(result.current.isFilterPanelOpen).toBe(false);
   });
 });

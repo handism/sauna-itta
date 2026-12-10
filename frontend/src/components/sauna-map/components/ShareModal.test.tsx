@@ -111,4 +111,44 @@ describe("ShareModalView", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(3);
   });
+
+  it("行った記録はエリア・訪問日・タグ・コメントを表示する", () => {
+    renderShare({
+      filteredVisits: [
+        {
+          ...makeVisit(1),
+          area: "渋谷",
+          tags: ["外気浴", "水風呂"],
+          comment: "整った",
+        },
+      ],
+    });
+
+    const item = screen.getByText("サウナ1").closest(".share-item") as HTMLElement;
+    expect(within(item).getByText("渋谷")).toBeInTheDocument();
+    expect(item.querySelector("time")).toHaveAttribute("dateTime", "2026-08-02");
+    expect(within(item).getByText("#外気浴")).toBeInTheDocument();
+    expect(within(item).getByText("#水風呂")).toBeInTheDocument();
+    expect(within(item).getByText("整った")).toBeInTheDocument();
+    expect(within(item).queryByText("行きたい")).not.toBeInTheDocument();
+  });
+
+  it("行きたい記録は印を付け、登録時の既定値にすぎない日付は出さない", () => {
+    renderShare({ filteredVisits: [{ ...makeVisit(1), status: "wishlist" }] });
+
+    const item = screen.getByText("サウナ1").closest(".share-item") as HTMLElement;
+    expect(within(item).getByText("行きたい")).toBeInTheDocument();
+    expect(item.querySelector("time")).toBeNull();
+  });
+
+  it("タグが空・記録期間が無いときは、その欄を出さない", () => {
+    const { container } = renderShare({
+      stats: { ...stats, firstDate: null, lastDate: null },
+      filteredVisits: [{ ...makeVisit(1), tags: [] }],
+    });
+
+    expect(screen.queryByText(/記録期間/)).not.toBeInTheDocument();
+    expect(container.querySelector(".share-tags")).toBeNull();
+    expect(container.querySelector(".share-comment")).toBeNull();
+  });
 });
