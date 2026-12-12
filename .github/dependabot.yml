@@ -11,6 +11,12 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: eslint
         update-types: ["version-update:semver-major"]
+      # react-leaflet-cluster が 1.x の L.MarkerClusterGroup グローバルに依存するため、
+      # 同パッケージが 2.0 に対応するまでメジャー更新を受け取らない
+      - dependency-name: leaflet.markercluster
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/leaflet.markercluster"
+        update-types: ["version-update:semver-major"]
     groups:
       # 個別PRが増えすぎないよう、開発依存（minor/patch）とパッチ更新はまとめる
       frontend-dev:
