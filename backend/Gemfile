@@ -9,7 +9,7 @@ gem "bootsnap", require: false
 gem "omniauth", "~> 2.4"
 gem "omniauth-rails_csrf_protection", "~> 2.0"
 gem "omniauth-google-oauth2", "~> 1.2"
-gem "google-cloud-storage", "~> 1.62"
+gem "google-cloud-storage", "~> 1.63"
 
 group :development, :test do
   gem "brakeman", require: false
