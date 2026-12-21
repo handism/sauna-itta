@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useTheme } from "./useTheme";
 import { THEME_STORAGE_KEY } from "../utils";
@@ -26,6 +26,9 @@ Object.defineProperty(window, "localStorage", {
 
 describe("useTheme", () => {
   beforeEach(() => {
+    // jsdom 31.1 以降は matchMedia が標準実装され既定が light になるため、
+    // 保存値なしの初期テーマを dark 前提に固定する。
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
     window.localStorage.clear();
     document.documentElement.classList.remove("light-theme");
   });
