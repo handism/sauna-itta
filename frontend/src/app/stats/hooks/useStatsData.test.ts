@@ -89,6 +89,9 @@ async function renderMounted() {
 describe("useStatsData", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    // jsdom 31.1 以降は matchMedia が標準実装され既定が light になるため、
+    // 保存値なしの初期テーマを dark 前提に固定する。
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
     window.localStorage.clear();
   });
 
