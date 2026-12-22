@@ -85,6 +85,7 @@
 ### 地図
 - `InitialViewFitter` は最初の読み込み時に1回だけ、絞り込み前の全件へ `fitBounds` する（覆われた分は `mapInsets.ts` の `getCoveredWidth()` / `getCoveredHeight()`。ディープリンクで移動する予定なら `skip`）。`MapContainer` は `zoomSnap={0.25}`。
 - `VisitMarkers` は選択中・編集中だけクラスタの外に置く。行きたいを含むクラスタは `isWishlistIcon()` で判定して緑の星（`.sauna-cluster-wishlist`）を付け、キャッシュキーにも含める。`areVisitMarkersPropsEqual` は記録を参照で比べる（`id`・座標だけだと編集が反映されない）。
+- クラスタは自前の `MarkerClusterGroup.tsx`（`leaflet.markercluster` 2 を `@react-leaflet/core` で包む）を使い、`react-leaflet-cluster` を戻さない（1.x のグローバル前提）。読み上げ名は `getClusterLabel()` を `clusterLabel` に渡す（既定は英語。`MarkerClusterGroup.test.tsx`）。
 - 選択時は `SELECT_ZOOM`（13）まで寄せる（拡大済みなら縮小しない）。モバイルのシート分の緯度オフセットはズーム14で 0.0045、1段ごとに半分。デスクトップはサイドバーが覆う幅の半分だけ中心をずらす（折りたたみ中・モバイル・半分以上覆う狭い画面は除く）。
 - `SelectedLocationFocus` は選んだ場所が表示範囲外のときだけ `flyTo` する。
 - モバイルの場所選択中は `MobileLocationPickHint`（`SaunaMap.tsx`）が案内バーの下に `LocationSearchInput` を出し、`fillFormFromPlace()` → `handleLocationSelect()` で進める。フォーム値を購読するのでこの小さなコンポーネントに閉じ込める。`role="status"` は `.pin-hint-main` だけに付ける。
