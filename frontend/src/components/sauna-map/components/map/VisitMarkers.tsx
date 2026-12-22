@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo } from "react";
 import { Marker, Popup } from "react-leaflet";
-import MarkerClusterGroup from "react-leaflet-cluster";
+import MarkerClusterGroup from "./MarkerClusterGroup";
 import L from "leaflet";
 import { EditVisitHandler, SaunaVisit } from "../../types";
 import { getDisplayRating, getVisitCount, isWishlist } from "../../utils";

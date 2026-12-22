@@ -6,17 +6,6 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-    ignore:
-      - dependency-name: typescript
-        update-types: ["version-update:semver-major"]
-      - dependency-name: eslint
-        update-types: ["version-update:semver-major"]
-      # react-leaflet-cluster が 1.x の L.MarkerClusterGroup グローバルに依存するため、
-      # 同パッケージが 2.0 に対応するまでメジャー更新を受け取らない
-      - dependency-name: leaflet.markercluster
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@types/leaflet.markercluster"
-        update-types: ["version-update:semver-major"]
     groups:
       # 個別PRが増えすぎないよう、開発依存（minor/patch）とパッチ更新はまとめる
       frontend-dev:
@@ -50,12 +39,8 @@ updates:
     schedule:
       interval: weekly
 
-  # infra/ の Google provider。major 更新は破壊的変更を含むため、
-  # versions.tf の制約（~> 6.0）の範囲で上がる分だけを受け取り、major は手動で計画して上げる
+  # infra/ の Google provider。versions.tf の制約（~> 8.0）の範囲で上がる分だけを受け取る
   - package-ecosystem: terraform
     directory: /infra
     schedule:
       interval: weekly
-    ignore:
-      - dependency-name: hashicorp/google
-        update-types: ["version-update:semver-major"]
