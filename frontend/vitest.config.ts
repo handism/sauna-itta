@@ -21,7 +21,6 @@ process.env.TZ = 'Asia/Tokyo';
 
 export default defineConfig({
   test: {
-    setupFiles: ['./test/setup.ts'],
     exclude: [...configDefaults.exclude, 'e2e/**'],
     environment: 'jsdom',
     env: {

@@ -27,14 +27,23 @@ interface MarkerClusterLike {
 
 const clusterIconCache = new Map<string, L.DivIcon>();
 
+const hasWishlistMarker = (cluster: MarkerClusterLike) =>
+  cluster.getAllChildMarkers?.().some((marker) => isWishlistIcon(marker.options.icon)) ?? false;
+
+/**
+ * クラスタの読み上げ名。markercluster 2.0 は aria-label を必ず付け（既定は英語の「N markers」）、
+ * アイコン内の件数とバッジの title を上書きするため、両方をここに含める。
+ */
+export const getClusterLabel = (cluster: MarkerClusterLike) =>
+  `${cluster.getChildCount()}件のサウナ${hasWishlistMarker(cluster) ? "（行きたいを含む）" : ""}`;
+
 /**
  * 行きたい記録もクラスタにまとめ、含むクラスタには星のバッジを付ける。
  * 行きたいピンをクラスタの外に置くと、同じ地域のクラスタの上に重なって件数が読めなくなる。
  */
 export const createCustomClusterIcon = (cluster: MarkerClusterLike) => {
   const count = cluster.getChildCount();
-  const hasWishlist =
-    cluster.getAllChildMarkers?.().some((marker) => isWishlistIcon(marker.options.icon)) ?? false;
+  const hasWishlist = hasWishlistMarker(cluster);
   const cacheKey = `${count}_${hasWishlist ? 1 : 0}`;
   const cached = clusterIconCache.get(cacheKey);
   if (cached) return cached;
@@ -139,6 +148,7 @@ function VisitMarkersComponent({
     <>
       <MarkerClusterGroup
         iconCreateFunction={createCustomClusterIcon}
+        clusterLabel={getClusterLabel}
         spiderfyOnMaxZoom={true}
         showCoverageOnHover={false}
         maxClusterRadius={50}

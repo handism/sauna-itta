@@ -6,6 +6,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # eslint-config-next の peer が typescript <6.1.0 のため、7.x は npm ci で失敗する。
+      # Next 側が対応するまでメジャー更新を受け取らない
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       # 個別PRが増えすぎないよう、開発依存（minor/patch）とパッチ更新はまとめる
       frontend-dev:
@@ -39,8 +44,12 @@ updates:
     schedule:
       interval: weekly
 
-  # infra/ の Google provider。versions.tf の制約（~> 8.0）の範囲で上がる分だけを受け取る
+  # infra/ の Google provider。major 更新は破壊的変更を含むため、
+  # versions.tf の制約（~> 8.0）の範囲で上がる分だけを受け取り、major は手動で計画して上げる
   - package-ecosystem: terraform
     directory: /infra
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: hashicorp/google
+        update-types: ["version-update:semver-major"]

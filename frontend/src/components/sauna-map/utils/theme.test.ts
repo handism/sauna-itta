@@ -13,6 +13,9 @@ describe("getInitialTheme", () => {
 
   beforeEach(() => {
     vi.stubGlobal("localStorage", mockLocalStorage);
+    // jsdom 31.1 以降は matchMedia が標準実装され既定が light になるため、
+    // OS 設定に依存しないテストでは dark 前提に固定する（個別のテストで上書きする）。
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
     mockLocalStorage.clear();
     vi.restoreAllMocks();
   });
