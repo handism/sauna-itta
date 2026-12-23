@@ -22,7 +22,26 @@ resource "google_artifact_registry_repository" "app" {
   location      = var.region
   repository_id = var.service_name
   format        = "DOCKER"
-  depends_on    = [google_project_service.required]
+
+  # デプロイごとにイメージが増えるため、古いものを消して保管費用を抑える。
+  # KEEP は DELETE より優先されるので、デプロイの間隔が空いても直近10件は残る（ロールバック用）
+  cleanup_policies {
+    id     = "delete-old"
+    action = "DELETE"
+    condition {
+      tag_state  = "ANY"
+      older_than = "30d"
+    }
+  }
+  cleanup_policies {
+    id     = "keep-recent"
+    action = "KEEP"
+    most_recent_versions {
+      keep_count = 10
+    }
+  }
+
+  depends_on = [google_project_service.required]
 }
 
 resource "google_storage_bucket" "photos" {
