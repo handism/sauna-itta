@@ -176,9 +176,9 @@ gcloud sql users set-password postgres --instance=sauna-itta-postgres --password
 
 - `ci.yml`: フロントの検証、Rails test／RuboCop／Brakeman、Terraform validate、本番イメージのビルドと起動確認
 - `pages.yml`: mainからlocalモードをGitHub Pagesへ配信
-- `gcp-deploy.yml`: イメージをbuild・pushし、migration成功後にCloud Runを更新（手動実行）
+- `gcp-deploy.yml`: イメージをbuild・pushし、migration成功後にCloud Runを更新（手動実行。`main`で、同じコミットのCIが成功しているときだけ進む）
 
-GitHub Environment `gcp-production`のVariablesに`GCP_PROJECT_ID`、`GCP_WORKLOAD_IDENTITY_PROVIDER`、`GCP_DEPLOYER_SERVICE_ACCOUNT`を登録します。長期鍵は使いません。GCP環境の構築前に失敗し続けないよう、`gcp-deploy.yml`は手動実行（`workflow_dispatch`）だけにしています。継続デプロイにする場合は`main`への`push`トリガーを追加してください。
+GitHub Environment `gcp-production`のVariablesに`GCP_PROJECT_ID`、`GCP_WORKLOAD_IDENTITY_PROVIDER`、`GCP_DEPLOYER_SERVICE_ACCOUNT`を登録します。長期鍵は使いません。GCP環境の構築前に失敗し続けないよう、`gcp-deploy.yml`は手動実行（`workflow_dispatch`）だけにしています。継続デプロイにする場合は、CIの完了を待てるよう`workflow_run`トリガーを使ってください（`push`ではCIの完了前に確認ジョブが失敗します。`workflow_run`では確認対象のコミットも`github.event.workflow_run.head_sha`へ変えます）。
 
 ロールバックはCloud Runで直前のrevisionへトラフィックを戻します。migrationは追加→後のリリースで削除のexpand/contract方式を守ります。
 

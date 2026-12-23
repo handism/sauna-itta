@@ -5,7 +5,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: gcp-production
@@ -17,8 +16,36 @@ env:
   REPOSITORY: sauna-itta
 
 jobs:
-  deploy:
+  # 手動実行はどのブランチからでも、CIの結果を待たずに起動できるため、GCPへ触る前に止める
+  preflight:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: mainブランチであることを確認
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::デプロイできるのはmainブランチだけです（現在: ${GITHUB_REF}）。"
+          exit 1
+      - name: 同じコミットのCIが成功していることを確認
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 再実行した場合も同じrunの結論が更新されるため、mainへのpushで動いた最新のrunを見る
+          result=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow ci.yml \
+            --branch main --event push --commit "${GITHUB_SHA}" --limit 1 \
+            --json status,conclusion --jq '.[0] | select(. != null) | "\(.status)/\(.conclusion)"')
+          if [ "${result}" != "completed/success" ]; then
+            echo "::error::${GITHUB_SHA} のCIが成功していません（状態: ${result:-実行なし}）。CIの成功後にやり直してください。"
+            exit 1
+          fi
+
+  deploy:
+    needs: preflight
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     environment: gcp-production
     steps:
       - uses: actions/checkout@v7
