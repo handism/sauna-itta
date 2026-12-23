@@ -17,6 +17,13 @@ module VisitWritable
     rescue_from DataUrlImage::InvalidImage do |error|
       render_error("invalid_image", error.message, :unprocessable_content)
     end
+
+    rescue_from ImageBlobUploader::UploadFailed do |error|
+      render_error("image_upload_failed", error.message, :service_unavailable)
+    end
+
+    # アクションのトランザクションが終わった後に、DBへ残らなかった写真を消す
+    around_action :discard_orphan_images
   end
 
   # 記録本体として受け付けるキー。作成・更新 (SaunaVisitsController) と取り込み
@@ -71,7 +78,8 @@ module VisitWritable
     if value.blank?
       entry.image.detach if entry.image.attached?
     elsif value.to_s.start_with?("data:")
-      entry.image.attach(DataUrlImage.decode(value))
+      # 復号した Hash を直接 attach しないこと。送信がコミット後になり、失敗を取り消せない
+      entry.image.attach(image_blob_uploader.upload(DataUrlImage.decode(value)))
     elsif !value.to_s.start_with?("/api/v1/images/")
       raise DataUrlImage::InvalidImage, "画像URLが不正です。"
     else
@@ -79,6 +87,16 @@ module VisitWritable
     end
 
     stale_blob
+  end
+
+  def image_blob_uploader
+    @image_blob_uploader ||= ImageBlobUploader.new
+  end
+
+  def discard_orphan_images
+    yield
+  ensure
+    image_blob_uploader.discard_orphans
   end
 
   def purge_stale_image_blobs(blobs)
