@@ -46,6 +46,23 @@ module ApiAuthHelper
     "data:image/png;base64,#{PNG_BASE64}"
   end
 
+  # ストレージへの on_call 回目の送信を、書き込んだ後に失敗させる（応答だけが失われた場合も再現する）。
+  # 送ろうとしたキーの配列を返す
+  def with_failing_image_upload(on_call: 1)
+    keys = []
+    service = ActiveStorage::Blob.service
+    original_upload = service.method(:upload)
+    service.define_singleton_method(:upload) do |key, io, **options|
+      keys << key
+      original_upload.call(key, io, **options)
+      raise IOError, "ストレージに接続できません" if keys.size == on_call
+    end
+    yield
+    keys
+  ensure
+    service.singleton_class.remove_method(:upload)
+  end
+
   def valid_attributes
     {
       name: "北欧",

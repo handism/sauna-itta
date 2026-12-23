@@ -120,7 +120,9 @@ module Api
         histories.each do |history|
           entry = apply_history(visit, history, append: true)
           entry.public_id = history[:id] if history[:id].present?
-          import_history_image(entry, history, attributes[:external_id])
+          # 写真の失敗は握らず、チャンクごと取り消す。写真なしで取り込むと、再実行しても
+          # 取り込み済みとしてスキップされ、写真を復元できなくなる
+          apply_image(entry, history[:image]) if history.key?(:image)
         end
         visit.save!
       end
@@ -133,19 +135,6 @@ module Api
         return unless duplicate
 
         raise ActionController::BadRequest, "同じ記録の中に同じID（#{duplicate}）の履歴が複数あります。"
-      end
-
-      # 履歴は先に画像なしで build し、画像だけを後から試す。画像込みで build してから
-      # 失敗時に build し直すと、失敗した側のエントリが関連に残って履歴が二重に保存される。
-      # 不正な画像 (InvalidImage) はチャンクごとロールバックさせるため握らない。
-      def import_history_image(entry, history, external_id)
-        return unless history.key?(:image)
-
-        apply_image(entry, history[:image])
-      rescue DataUrlImage::InvalidImage, ActiveRecord::RecordInvalid
-        raise
-      rescue StandardError => error
-        Rails.logger.warn("画像インポートに失敗しました (ID: #{external_id}): #{error.message}")
       end
     end
   end

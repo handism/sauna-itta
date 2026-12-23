@@ -422,6 +422,49 @@ class ApiV1SaunaVisitsTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "写真のアップロードに失敗した新規登録は記録を残さない" do
+    csrf = sign_in
+
+    keys = with_failing_image_upload do
+      post "/api/v1/sauna_visits", params: { saunaVisit: valid_attributes.merge(image: png_data_url) },
+        headers: csrf_header(csrf), as: :json
+    end
+
+    assert_response :service_unavailable
+    assert_equal "image_upload_failed", response.parsed_body.dig("error", "code")
+    assert_equal 0, SaunaVisit.count
+    assert_equal 0, ActiveStorage::Blob.count
+    assert_equal 1, keys.size
+    assert_not ActiveStorage::Blob.service.exist?(keys.sole)
+  end
+
+  test "写真のアップロードに失敗した差し替えは元の写真と版を保持する" do
+    csrf = sign_in
+    post "/api/v1/sauna_visits", params: { saunaVisit: valid_attributes.merge(image: png_data_url) },
+      headers: csrf_header(csrf), as: :json
+    assert_response :created
+    visit = response.parsed_body.fetch("saunaVisit")
+    attributes = valid_attributes.merge(name: "変更後", image: png_data_url, lockVersion: visit.fetch("lockVersion"))
+
+    keys = with_failing_image_upload do
+      patch "/api/v1/sauna_visits/#{visit.fetch('id')}", params: { saunaVisit: attributes },
+        headers: csrf_header(csrf), as: :json
+    end
+
+    assert_response :service_unavailable
+    assert_not ActiveStorage::Blob.service.exist?(keys.sole)
+    assert_equal visit.fetch("name"), SaunaVisit.sole.name
+    get visit.fetch("image")
+    assert_response :success
+
+    # 版が進んでいなければ、画面に残った内容のまま保存し直せる
+    patch "/api/v1/sauna_visits/#{visit.fetch('id')}", params: { saunaVisit: attributes },
+      headers: csrf_header(csrf), as: :json
+    assert_response :success
+    get response.parsed_body.dig("saunaVisit", "image")
+    assert_response :success
+  end
+
   test "更新レスポンスは履歴件数に比例して写真クエリを増やさない" do
     csrf = sign_in
     post "/api/v1/sauna_visits", params: { saunaVisit: valid_attributes.merge(image: png_data_url) },

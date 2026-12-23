@@ -20,6 +20,7 @@ class VisitWritableTest < ActiveSupport::TestCase
 
     assert_includes handled, "ActiveRecord::RecordInvalid"
     assert_includes handled, "DataUrlImage::InvalidImage"
+    assert_includes handled, "ImageBlobUploader::UploadFailed"
     # 汎用の ArgumentError を握ると、無関係なプログラムの誤りまで invalid_image として隠れる
     assert_not_includes handled, "ArgumentError"
   end

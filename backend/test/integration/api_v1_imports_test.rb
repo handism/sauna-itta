@@ -154,32 +154,43 @@ class ApiV1ImportsTest < ActionDispatch::IntegrationTest
     assert_equal 0, owner.sauna_visits.count
   end
 
-  # 画像込みで build してから失敗時に build し直す実装へ戻すと、失敗した側の
-  # エントリが関連に残り、履歴が二重に保存される。
-  test "画像の保存以外の理由で添付に失敗しても履歴を重複させずに取り込む" do
+  # 写真なしで取り込むと、再実行しても取り込み済みとしてスキップされ写真を復元できない
+  test "写真のアップロードに失敗したチャンクは取り消し、再実行で写真ごと取り込む" do
     csrf = sign_in
-    imported = valid_attributes.merge(
-      id: "legacy-image-failure",
-      history: [
-        { id: "history-1", date: "2026-07-01", comment: "写真あり", image: "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=" },
-        { id: "history-2", date: "2026-08-01", comment: "写真なし" }
-      ]
-    )
+    payload = [
+      valid_attributes.merge(id: "legacy-photo-1", image: png_data_url),
+      valid_attributes.merge(
+        id: "legacy-photo-2",
+        history: [
+          { id: "history-1", date: "2026-07-01", comment: "写真あり", image: png_data_url },
+          { id: "history-2", date: "2026-08-01", comment: "写真なし" }
+        ]
+      )
+    ]
 
-    original_decode = DataUrlImage.method(:decode)
-    DataUrlImage.define_singleton_method(:decode) { |_value| raise IOError, "ストレージに接続できません" }
-    begin
-      post "/api/v1/sauna_visits/imports", params: { saunaVisits: [ imported ] },
+    # 2枚目で失敗させ、送信済みの1枚目も残らないことを確かめる
+    keys = with_failing_image_upload(on_call: 2) do
+      post "/api/v1/sauna_visits/imports", params: { saunaVisits: payload },
         headers: csrf_header(csrf), as: :json
-    ensure
-      DataUrlImage.define_singleton_method(:decode, original_decode)
     end
 
+    assert_response :service_unavailable
+    assert_equal "image_upload_failed", response.parsed_body.dig("error", "code")
+    assert_equal 0, owner.sauna_visits.count
+    assert_equal 0, ActiveStorage::Blob.count
+    assert_equal 2, keys.size
+    assert keys.none? { |key| ActiveStorage::Blob.service.exist?(key) }, "取り消した写真がストレージに残っています"
+
+    post "/api/v1/sauna_visits/imports", params: { saunaVisits: payload },
+      headers: csrf_header(csrf), as: :json
+
     assert_response :success
-    assert_equal 1, response.parsed_body["added"]
-    entries = owner.sauna_visits.find_by!(external_id: "legacy-image-failure").visit_history_entries.order(:visited_on)
+    assert_equal 2, response.parsed_body["added"]
+    assert owner.sauna_visits.find_by!(external_id: "legacy-photo-1").visit_history_entries.sole.image.attached?
+    entries = owner.sauna_visits.find_by!(external_id: "legacy-photo-2").visit_history_entries.to_a
     assert_equal %w[history-1 history-2], entries.map(&:public_id)
-    assert entries.none? { |entry| entry.image.attached? }
+    assert_equal [ true, false ], entries.map { |entry| entry.image.attached? }
+    assert ActiveStorage::Blob.all.all? { |blob| blob.service.exist?(blob.key) }
   end
 
   test "履歴つきの記録は履歴IDと訪問回数を保持する" do
@@ -287,50 +298,6 @@ class ApiV1ImportsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "invalid_csrf", response.parsed_body.dig("error", "code")
     assert_equal 0, owner.sauna_visits.count
-  end
-
-  test "画像保存中の予期せぬエラー発生時は画像をスキップして取り込みを完了する" do
-    csrf = sign_in
-    imported = valid_attributes.merge(id: "legacy-broken-storage", image: "data:image/png;base64,iVBORw0KGgo=")
-
-    singleton = (class << DataUrlImage; self; end)
-    original_method = DataUrlImage.method(:decode)
-    singleton.define_method(:decode) { |_| raise ActiveStorage::Error, "ストレージ一時障害" }
-    begin
-      post "/api/v1/sauna_visits/imports", params: { saunaVisits: [ imported ] },
-        headers: csrf_header(csrf), as: :json
-    ensure
-      singleton.define_method(:decode, original_method)
-    end
-
-    assert_response :success
-    assert_equal 1, response.parsed_body["added"]
-    assert_equal 0, response.parsed_body["skipped"]
-    visit = owner.sauna_visits.find_by!(external_id: "legacy-broken-storage")
-    assert_equal "北欧", visit.name
-    assert_not visit.visit_history_entries.first.image.attached?
-  end
-
-  test "画像保存中にStandardErrorが発生した場合は画像をスキップして取り込みを完了する" do
-    csrf = sign_in
-    imported = valid_attributes.merge(id: "legacy-broken-storage-standard-error", image: "data:image/png;base64,iVBORw0KGgo=")
-
-    singleton = (class << DataUrlImage; self; end)
-    original_method = DataUrlImage.method(:decode)
-    singleton.define_method(:decode) { |_| raise StandardError, "不明なエラー" }
-    begin
-      post "/api/v1/sauna_visits/imports", params: { saunaVisits: [ imported ] },
-        headers: csrf_header(csrf), as: :json
-    ensure
-      singleton.define_method(:decode, original_method)
-    end
-
-    assert_response :success
-    assert_equal 1, response.parsed_body["added"]
-    assert_equal 0, response.parsed_body["skipped"]
-    visit = owner.sauna_visits.find_by!(external_id: "legacy-broken-storage-standard-error")
-    assert_equal "北欧", visit.name
-    assert_not visit.visit_history_entries.first.image.attached?
   end
 
   test "同時に別リクエストが同じ記録を取り込んでいた場合は500にせずスキップとして数える" do
