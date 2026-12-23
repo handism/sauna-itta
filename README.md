@@ -146,6 +146,7 @@ Terraformは`asia-northeast1`に次を作成します。
 - Cloud SQL PostgreSQL 17（`db-f1-micro`、単一ゾーン、日次バックアップ）
 - 非公開GCS（バージョニング有効、非現行世代は既定30日で削除）、Artifact Registry（30日を過ぎたイメージは直近10件を除いて削除）、Secret Manager
 - サービスアカウント、GitHub Actions用Workload Identity Federation、予算通知
+- Cloud Monitoring（`/up`の外形監視と5xxエラーのメール通知）
 
 ### 1. stateバケットのbootstrap
 
@@ -184,9 +185,19 @@ GitHub Environment `gcp-production`のVariablesに`GCP_PROJECT_ID`、`GCP_WORKLO
 
 依存関係はDependabotが毎週更新を確認します。
 
+## 監視
+
+異常は`terraform.tfvars`の`alert_email`へメールで届きます。
+
+- 停止: 各地から5分ごとに`/up`（DB接続も確認）へアクセスし、2か所以上で失敗したとき
+- 5xxエラー: 5分間に3件以上返したとき
+
+意図的に停止するときは、Cloud Monitoringでスヌーズを設定すると通知を止められます。
+
 ## バックアップと費用
 
 - Cloud SQLは日次バックアップ（PITRなし）です。復旧時は新インスタンスへリストアして接続先を切り替えます。
 - 写真はGCSのバージョニングで誤削除から復元できます。
 - 利用者側でも定期的にJSONエクスポートを保管してください。
 - Cloud Runはscale-to-zeroしますが、Cloud SQLは常時課金されます（無料枠対象外）。[Cloud SQL料金](https://cloud.google.com/sql/pricing)を確認し、不要になった基盤は削除してください。
+- 外形監視は無料枠（月100万回）に収まります。アラートは2027年9月以降に課金が始まる予定です（条件1つにつき月0.35ドル。[料金](https://cloud.google.com/stackdriver/pricing)）。
