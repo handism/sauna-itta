@@ -17,6 +17,10 @@ variable "container_image" {
   description = "初回作成に使うArtifact RegistryのイメージURI"
 }
 variable "allowed_google_email" { type = string }
+variable "alert_email" {
+  type        = string
+  description = "停止・5xxエラーの通知先メールアドレス"
+}
 variable "budget_jpy" {
   type    = number
   default = 3000
