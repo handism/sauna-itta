@@ -144,7 +144,7 @@ Terraformは`asia-northeast1`に次を作成します。
 
 - Cloud Run（1 vCPU、512MiB、最大2インスタンス、scale-to-zero）
 - Cloud SQL PostgreSQL 17（`db-f1-micro`、単一ゾーン、日次バックアップ）
-- 非公開GCS（バージョニング有効、非現行世代は既定30日で削除）、Artifact Registry、Secret Manager
+- 非公開GCS（バージョニング有効、非現行世代は既定30日で削除）、Artifact Registry（30日を過ぎたイメージは直近10件を除いて削除）、Secret Manager
 - サービスアカウント、GitHub Actions用Workload Identity Federation、予算通知
 
 ### 1. stateバケットのbootstrap
@@ -180,7 +180,7 @@ gcloud sql users set-password postgres --instance=sauna-itta-postgres --password
 
 GitHub Environment `gcp-production`のVariablesに`GCP_PROJECT_ID`、`GCP_WORKLOAD_IDENTITY_PROVIDER`、`GCP_DEPLOYER_SERVICE_ACCOUNT`を登録します。長期鍵は使いません。GCP環境の構築前に失敗し続けないよう、`gcp-deploy.yml`は手動実行（`workflow_dispatch`）だけにしています。継続デプロイにする場合は、CIの完了を待てるよう`workflow_run`トリガーを使ってください（`push`ではCIの完了前に確認ジョブが失敗します。`workflow_run`では確認対象のコミットも`github.event.workflow_run.head_sha`へ変えます）。
 
-ロールバックはCloud Runで直前のrevisionへトラフィックを戻します。migrationは追加→後のリリースで削除のexpand/contract方式を守ります。
+ロールバックはCloud Runで直前のrevisionへトラフィックを戻します。Artifact Registryから削除済みのイメージを使う古いrevisionへは戻せないことがあるため、その場合は対象のコミットからイメージを作り直します。migrationは追加→後のリリースで削除のexpand/contract方式を守ります。
 
 依存関係はDependabotが毎週更新を確認します。
 
