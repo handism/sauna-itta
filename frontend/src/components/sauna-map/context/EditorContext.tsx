@@ -4,7 +4,9 @@ import {
   createContext,
   useContext,
   useCallback,
+  useEffect,
   useMemo,
+  useRef,
   ReactNode,
   FormEvent,
 } from "react";
@@ -50,6 +52,10 @@ export interface EditorActionsContextType {
   handleDelete: () => void;
   confirmDelete: () => void;
   handleLocationSelect: (lat: number, lng: number) => void;
+  /** 入力中の内容を残したまま、モバイルの場所選択へ戻る */
+  startRepick: () => void;
+  /** 選び直しをやめ、元の場所のままフォームへ戻る */
+  cancelRepick: () => void;
   handleBoundsChange: (bounds: { northEast: LatLng; southWest: LatLng }) => void;
   /** onCompleted は保存成功後に呼ばれる（モバイルのシート位置を戻すために使う） */
   handleSubmit: (e: FormEvent, onCompleted?: () => void) => Promise<void>;
@@ -58,7 +64,11 @@ export interface EditorActionsContextType {
   handleDeleteHistoryEntry: (index: number) => Promise<void>;
   cancelEditing: (completed?: boolean) => void;
   toggleSidebar: () => void;
-  startCreate: ReturnType<typeof useEditorState>["startCreate"];
+  /**
+   * モバイルの下部ナビの「追加」。登録の入力中なら入力を残して場所の選び直しへ、
+   * それ以外は新しいフォームで場所の選択へ進む。
+   */
+  startCreateFromNav: () => void;
 }
 
 const EditorFormContext = createContext<EditorFormContextType | null>(null);
@@ -80,6 +90,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     startCreate,
     startEdit,
     selectLocation,
+    startRepick,
+    cancelRepick,
     cancelEdit,
     toggleSidebar,
   } = useEditorState(isMobile);
@@ -129,6 +141,17 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     cancelEdit,
     showToast,
   });
+
+  // 操作関数の参照を mode で変えない（EditorActions の購読側が再レンダリングされる）ため ref から読む
+  const modeRef = useRef(mode);
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+
+  const startCreateFromNav = useCallback(() => {
+    if (modeRef.current === "creating:form") startRepick();
+    else startNewVisit();
+  }, [startRepick, startNewVisit]);
 
   const {
     handleDelete,
@@ -192,6 +215,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       handleDelete,
       confirmDelete,
       handleLocationSelect,
+      startRepick,
+      cancelRepick,
       handleBoundsChange,
       handleSubmit,
       handleImageFile,
@@ -199,7 +224,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       handleDeleteHistoryEntry,
       cancelEditing,
       toggleSidebar,
-      startCreate,
+      startCreateFromNav,
     }),
     [
       startNewVisit,
@@ -207,6 +232,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       handleDelete,
       confirmDelete,
       handleLocationSelect,
+      startRepick,
+      cancelRepick,
       handleBoundsChange,
       handleSubmit,
       handleImageFile,
@@ -214,7 +241,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       handleDeleteHistoryEntry,
       cancelEditing,
       toggleSidebar,
-      startCreate,
+      startCreateFromNav,
     ],
   );
 

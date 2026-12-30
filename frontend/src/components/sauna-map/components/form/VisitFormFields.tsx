@@ -10,7 +10,7 @@ export function FormHeader({
   editingId,
   selectedLocation,
   attentionKey = 0,
-  isMobile = false,
+  onChangeLocation,
 }: {
   editingId: string | null;
   selectedLocation: { lat: number; lng: number } | null;
@@ -19,8 +19,11 @@ export function FormHeader({
    * アニメーションをやり直す（同じ要素のままだと 2 回目以降は動かない）。
    */
   attentionKey?: number;
-  /** 地図の操作を「タップ」と案内する（未選択の間はモバイルではフォームを出さない） */
-  isMobile?: boolean;
+  /**
+   * 渡すと「場所を変更」ボタンを出す（モバイル用）。フォームを開いている間は地図が
+   * シートに隠れてタップできないため、地図の操作を案内する代わりに場所の選択へ戻す。
+   */
+  onChangeLocation?: () => void;
 }) {
   return (
     <>
@@ -34,21 +37,29 @@ export function FormHeader({
           デスクトップでは地図側の案内（MobilePinHint）が「地図をクリック」と指示するため、
           ここは同じ指示を繰り返さず、未選択という状態と、検索でも選べることを示す。
         */
-        <p
+        <div
           key={attentionKey}
           className={cx("location-status", selectedLocation && "is-selected", !selectedLocation && attentionKey > 0 && "is-attention")}
-          role="status"
         >
           {selectedLocation ? (
             <>
-              <CheckCircle2 size={16} aria-hidden="true" /> 場所を選択しました（地図を{isMobile ? "タップ" : "クリック"}で変更）
+              <CheckCircle2 size={16} aria-hidden="true" />
+              <span role="status">
+                場所を選択しました{!onChangeLocation && "（地図をクリックで変更）"}
+              </span>
+              {onChangeLocation && (
+                <button type="button" className="location-change-btn" onClick={onChangeLocation}>
+                  場所を変更
+                </button>
+              )}
             </>
           ) : (
             <>
-              <MapPin size={16} aria-hidden="true" /> 場所が未選択です（地図をクリック、または下の検索で選択）
+              <MapPin size={16} aria-hidden="true" />
+              <span role="status">場所が未選択です（地図をクリック、または下の検索で選択）</span>
             </>
           )}
-        </p>
+        </div>
       )}
     </>
   );

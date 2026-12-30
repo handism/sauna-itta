@@ -84,6 +84,29 @@ describe("useVisitFilters", () => {
     expect(result.current.filteredVisits[0]?.id).toBe("w");
   });
 
+  it.each([
+    ["recent", ["2", "1", "3", "w2", "w1"]],
+    ["oldest", ["3", "1", "2", "w1", "w2"]],
+  ] as const)("日付順（%s）では、日付を出さない行きたい記録を行った記録の後ろへまとめること", (sort, expected) => {
+    const wishlist = (id: string, date: string): SaunaVisit => ({
+      id,
+      name: id,
+      lat: 35,
+      lng: 139,
+      comment: "",
+      date,
+      status: "wishlist",
+    });
+    const visits = [wishlist("w1", "2025-01-01"), ...mockVisits, wishlist("w2", "2026-12-31")];
+    const { result } = renderHook(() => useVisitFilters(visits));
+
+    act(() => {
+      result.current.setFilters((prev) => ({ ...prev, sort }));
+    });
+
+    expect(result.current.filteredVisits.map((v) => v.id)).toEqual(expected);
+  });
+
   it("should sort by nameAsc correctly", () => {
     const { result } = renderHook(() => useVisitFilters(mockVisits));
 

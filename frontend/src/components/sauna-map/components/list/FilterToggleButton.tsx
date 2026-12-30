@@ -20,6 +20,7 @@ function FilterToggleButtonComponent({
       onClick={toggleFilterPanel}
       title="詳細フィルター（地域・タグ・最低満足度・マップ表示エリア）"
       aria-expanded={isFilterPanelOpen}
+      aria-controls={isFilterPanelOpen ? "visit-filter-panel" : undefined}
       aria-label="詳細フィルターの表示切り替え"
     >
       <SlidersHorizontal size={15} />

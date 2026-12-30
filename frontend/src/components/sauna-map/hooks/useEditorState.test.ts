@@ -132,6 +132,48 @@ describe("useEditorState", () => {
     });
   });
 
+  describe("startRepick / cancelRepick", () => {
+    it("元の場所を残して場所選択へ戻り、やめると同じ場所のままフォームへ戻ること", () => {
+      const { result } = renderHook(() => useEditorState(true));
+      act(() => {
+        result.current.startCreate();
+        result.current.selectLocation(mockLocation);
+      });
+
+      act(() => result.current.startRepick());
+      expect(result.current.state.mode).toBe("creating:pick");
+      expect(result.current.state.selectedLocation).toEqual(mockLocation);
+
+      act(() => result.current.cancelRepick());
+      expect(result.current.state.mode).toBe("creating:form");
+      expect(result.current.state.selectedLocation).toEqual(mockLocation);
+    });
+
+    it("別の場所を選ぶと、その場所でフォームへ戻ること", () => {
+      const { result } = renderHook(() => useEditorState(true));
+      act(() => {
+        result.current.startCreate();
+        result.current.selectLocation(mockLocation);
+        result.current.startRepick();
+      });
+
+      act(() => result.current.selectLocation({ lat: 43, lng: 141 }));
+      expect(result.current.state.mode).toBe("creating:form");
+      expect(result.current.state.selectedLocation).toEqual({ lat: 43, lng: 141 });
+    });
+
+    it("編集中や、まだ場所を選んでいないときは何もしないこと", () => {
+      const { result } = renderHook(() => useEditorState(true));
+      act(() => result.current.startEdit(mockVisit));
+      act(() => result.current.startRepick());
+      expect(result.current.state.mode).toBe("editing");
+
+      act(() => result.current.startCreate());
+      act(() => result.current.cancelRepick());
+      expect(result.current.state.mode).toBe("creating:pick");
+    });
+  });
+
   describe("cancelEdit", () => {
     it("should handle cancelEdit on desktop", () => {
       const { result } = renderHook(() => useEditorState(false));

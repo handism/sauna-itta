@@ -15,6 +15,7 @@ import { TagCloudCard } from './components/TagCloudCard';
 import { StatsEmptyState } from './components/StatsEmptyState';
 import { YearFilter } from './components/YearFilter';
 import { ApiAccessGate } from '@/components/sauna-map/components/ApiAccessGate';
+import { StatsMobileNavBar } from '@/components/sauna-map/components/MobileNavBar';
 import { cx } from '@/components/sauna-map/utils';
 
 const MonthlyVisitsChart = dynamic(() => import('@/components/charts/MonthlyVisitsChart'), {
@@ -70,6 +71,7 @@ export default function StatsPage() {
             </div>
           </div>
         </main>
+        <StatsMobileNavBar />
       </div>
     );
   }
@@ -177,6 +179,7 @@ export default function StatsPage() {
           </>
         )}
       </main>
+      <StatsMobileNavBar />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { ReactNode } from "react";
+import { getTodayDate } from "../utils/date";
 import {
   SaunaMapProvider,
   useSaunaUI,
@@ -234,6 +235,75 @@ describe("SaunaMap Contexts", () => {
         configurable: true,
       });
     }
+  });
+
+  it.each([
+    ["list", 500, "half", "list"],
+    ["add", 500, "full", "creating:pick"],
+    ["add", 1280, "min", "list"],
+  ] as const)("/?view=%s（画面幅 %i）で開いたときの状態が正しく、指定を URL から外すこと", async (view, width, snap, mode) => {
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { value: width, configurable: true });
+    window.history.replaceState(null, "", `/?view=${view}`);
+
+    try {
+      const { result } = renderHook(
+        () => ({ mapState: useSaunaMapState(), editor: useSaunaEditorState() }),
+        { wrapper },
+      );
+      await act(async () => {});
+
+      expect(result.current.mapState.snapPosition).toBe(snap);
+      expect(result.current.editor.mode).toBe(mode);
+      expect(window.location.search).toBe("");
+    } finally {
+      window.history.replaceState(null, "", "/");
+      Object.defineProperty(window, "innerWidth", { value: originalWidth, configurable: true });
+    }
+  });
+
+  describe("モバイルの下部ナビの「追加」", () => {
+    const renderEditor = () =>
+      renderHook(
+        () => ({
+          mapState: useSaunaMapState(),
+          editor: useSaunaEditorState(),
+          actions: useSaunaEditorActions(),
+          form: useSaunaEditorForm(),
+          visits: useVisitsData().visits,
+        }),
+        { wrapper },
+      );
+
+    it("今日の日付が入った空のフォームで始めること", () => {
+      const { result } = renderEditor();
+      act(() => result.current.mapState.handleSelectMobileTab("add"));
+
+      expect(result.current.editor.mode).toBe("creating:pick");
+      expect(result.current.form.form.date).toBe(getTodayDate());
+    });
+
+    it("記録の編集中に押しても、その記録の内容を新規登録へ持ち込まないこと", () => {
+      const { result } = renderEditor();
+      act(() => result.current.mapState.handleEditVisit(result.current.visits[0]));
+      expect(result.current.form.form.name).not.toBe("");
+
+      act(() => result.current.mapState.handleSelectMobileTab("add"));
+      expect(result.current.editor.editingId).toBeNull();
+      expect(result.current.form.form.name).toBe("");
+    });
+
+    it("登録の入力中に押すと、入力と場所を残したまま場所の選び直しにすること", () => {
+      const { result } = renderEditor();
+      act(() => result.current.mapState.handleSelectMobileTab("add"));
+      act(() => result.current.actions.handleLocationSelect(35, 139));
+      act(() => result.current.form.setForm((prev) => ({ ...prev, name: "入力中のサウナ" })));
+
+      act(() => result.current.mapState.handleSelectMobileTab("add"));
+      expect(result.current.editor.mode).toBe("creating:pick");
+      expect(result.current.editor.selectedLocation).toEqual({ lat: 35, lng: 139 });
+      expect(result.current.form.form.name).toBe("入力中のサウナ");
+    });
   });
 
   it("分離された UIState と UIActions フックがそれぞれ正常に動作すること", () => {

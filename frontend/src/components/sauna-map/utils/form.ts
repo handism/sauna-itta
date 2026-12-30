@@ -138,17 +138,44 @@ export function getSubmitFixTarget(
   return null;
 }
 
+/** エリアが空か、自動で補ったまま手を加えていないか（利用者が入力したエリアは上書きしない） */
+function isAreaUntouched(form: VisitFormState): boolean {
+  return form.area.trim() === "" || form.area === form.autoArea?.area;
+}
+
+/**
+ * 選んだ場所からエリアを補ってよいか。自動で補ったエリアは、別の場所へ選び直したときだけ
+ * 補い直す（前の場所のまま残ると、統計の都道府県の集計が実際の場所とずれる）。
+ */
+export function canAutoFillArea(
+  form: VisitFormState,
+  location: { lat: number; lng: number } | null,
+): boolean {
+  if (!location || !isAreaUntouched(form)) return false;
+  const { autoArea } = form;
+  return (
+    form.area.trim() === "" || autoArea?.lat !== location.lat || autoArea?.lng !== location.lng
+  );
+}
+
+/** 場所から求めたエリアを入れる。利用者が入力したエリアは上書きしない */
+export function fillAreaFromLocation(
+  form: VisitFormState,
+  area: string,
+  { lat, lng }: { lat: number; lng: number },
+): VisitFormState {
+  return isAreaUntouched(form) ? { ...form, area, autoArea: { area, lat, lng } } : form;
+}
+
 /**
  * 地点検索の結果からサウナ名・エリアを補う。利用者がすでに入力した値は上書きしない。
  * 登録フォームの検索欄と、モバイルの場所選択中の検索欄（MobilePinHint）で共有する。
  */
 export function fillFormFromPlace(
   form: VisitFormState,
-  place: { name: string; addressText: string },
+  place: { name: string; addressText: string; lat: number; lng: number },
 ): VisitFormState {
-  return {
-    ...form,
-    name: form.name ? form.name : place.name,
-    area: form.area ? form.area : place.addressText,
-  };
+  const named = { ...form, name: form.name ? form.name : place.name };
+  // 住所の無い結果では前のエリアを消さず、場所からの問い合わせ（useAreaFromLocation）に任せる
+  return place.addressText ? fillAreaFromLocation(named, place.addressText, place) : named;
 }

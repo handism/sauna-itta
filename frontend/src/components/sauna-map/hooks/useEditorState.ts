@@ -15,6 +15,8 @@ type EditorAction =
   | { type: "start_create"; isMobile: boolean }
   | { type: "start_edit"; visit: SaunaVisit }
   | { type: "select_location"; location: LatLng; isMobile: boolean }
+  | { type: "start_repick" }
+  | { type: "cancel_repick" }
   | { type: "cancel_edit"; completed: boolean; isMobile: boolean }
   | { type: "toggle_sidebar" };
 
@@ -46,6 +48,15 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         selectedLocation: action.location,
         isSidebarExpanded: action.isMobile ? true : state.isSidebarExpanded,
       };
+
+    // 選んだ場所は残す。取りやめたときに元の場所のままフォームへ戻るため
+    case "start_repick":
+      if (state.mode !== "creating:form") return state;
+      return { ...state, mode: "creating:pick", isSidebarExpanded: false };
+
+    case "cancel_repick":
+      if (state.mode !== "creating:pick" || !state.selectedLocation) return state;
+      return { ...state, mode: "creating:form", isSidebarExpanded: true };
 
     case "cancel_edit":
       return {
@@ -94,6 +105,9 @@ export function useEditorState(isMobile: boolean) {
     [isMobile],
   );
 
+  const startRepick = useCallback(() => dispatch({ type: "start_repick" }), []);
+  const cancelRepick = useCallback(() => dispatch({ type: "cancel_repick" }), []);
+
   const cancelEdit = useCallback(
     (completed = false) => dispatch({ type: "cancel_edit", completed, isMobile }),
     [isMobile],
@@ -102,7 +116,25 @@ export function useEditorState(isMobile: boolean) {
   const toggleSidebar = useCallback(() => dispatch({ type: "toggle_sidebar" }), []);
 
   return useMemo(
-    () => ({ state, startCreate, startEdit, selectLocation, cancelEdit, toggleSidebar }),
-    [state, startCreate, startEdit, selectLocation, cancelEdit, toggleSidebar],
+    () => ({
+      state,
+      startCreate,
+      startEdit,
+      selectLocation,
+      startRepick,
+      cancelRepick,
+      cancelEdit,
+      toggleSidebar,
+    }),
+    [
+      state,
+      startCreate,
+      startEdit,
+      selectLocation,
+      startRepick,
+      cancelRepick,
+      cancelEdit,
+      toggleSidebar,
+    ],
   );
 }

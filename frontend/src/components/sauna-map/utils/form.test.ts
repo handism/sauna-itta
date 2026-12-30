@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  canAutoFillArea,
+  fillAreaFromLocation,
   fillFormFromPlace,
   getDefaultForm,
   getSubmitBlockedReason,
@@ -520,7 +522,7 @@ describe("toNormalizedTags", () => {
 });
 
 describe("fillFormFromPlace", () => {
-  const place = { name: "サウナ東京", addressText: "東京都 港区" };
+  const place = { name: "サウナ東京", addressText: "東京都 港区", lat: 35.6, lng: 139.7 };
 
   it("空のサウナ名・エリアを検索結果で補う", () => {
     const filled = fillFormFromPlace(getDefaultForm(), place);
@@ -532,6 +534,35 @@ describe("fillFormFromPlace", () => {
     const filled = fillFormFromPlace({ ...getDefaultForm(), name: "自分で付けた名前", area: "港区" }, place);
     expect(filled.name).toBe("自分で付けた名前");
     expect(filled.area).toBe("港区");
+  });
+
+  it("前の場所から自動で補ったエリアは、選び直した場所のものに置き換える", () => {
+    const osaka = { name: "サウナ大阪", addressText: "大阪府 大阪市", lat: 34.7, lng: 135.5 };
+    const filled = fillFormFromPlace(fillFormFromPlace(getDefaultForm(), place), osaka);
+    expect(filled.area).toBe("大阪府 大阪市");
+  });
+});
+
+describe("canAutoFillArea / fillAreaFromLocation", () => {
+  const tokyo = { lat: 35.6, lng: 139.7 };
+  const osaka = { lat: 34.7, lng: 135.5 };
+
+  it("エリアが空なら補い、場所が未選択なら補わないこと", () => {
+    expect(canAutoFillArea(getDefaultForm(), tokyo)).toBe(true);
+    expect(canAutoFillArea(getDefaultForm(), null)).toBe(false);
+  });
+
+  it("自動で補ったエリアは、別の場所へ選び直したときだけ補い直すこと", () => {
+    const filled = fillAreaFromLocation(getDefaultForm(), "東京都港区", tokyo);
+    expect(canAutoFillArea(filled, tokyo)).toBe(false);
+    expect(canAutoFillArea(filled, osaka)).toBe(true);
+    expect(fillAreaFromLocation(filled, "大阪府大阪市", osaka).area).toBe("大阪府大阪市");
+  });
+
+  it("利用者が書き換えたエリアは場所を選び直しても残すこと", () => {
+    const edited = { ...fillAreaFromLocation(getDefaultForm(), "東京都港区", tokyo), area: "六本木" };
+    expect(canAutoFillArea(edited, osaka)).toBe(false);
+    expect(fillAreaFromLocation(edited, "大阪府大阪市", osaka).area).toBe("六本木");
   });
 });
 

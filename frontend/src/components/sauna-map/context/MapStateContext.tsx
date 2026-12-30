@@ -4,13 +4,16 @@ import {
   createContext,
   useContext,
   useCallback,
+  useEffect,
   useMemo,
+  useRef,
   ReactNode,
 } from "react";
 import { useMapViewState } from "../hooks/useMapViewState";
 import { useSaunaViewport } from "./UIContext";
 import { useVisitsData } from "./VisitsCRUDContext";
 import { useSaunaEditorActions } from "./EditorContext";
+import { readMobileTabParam, removeMobileTabParam } from "../utils/mobileTab";
 import { SheetSnapPosition, SaunaVisit, LatLng, MobileTab, StartEditingOptions } from "../types";
 
 export interface MapStateValueType {
@@ -49,7 +52,7 @@ export function MapStateProvider({ children }: { children: ReactNode }) {
   const { visits } = useVisitsData();
   // 必要なのは操作関数だけ。useSaunaEditorState() まで購読すると
   // サイドバーの開閉や場所選択のたびに Provider ごと再レンダリングされる
-  const { startEditing, cancelEditing, startCreate } = useSaunaEditorActions();
+  const { startEditing, cancelEditing, startCreateFromNav } = useSaunaEditorActions();
 
   const {
     hoveredId,
@@ -111,12 +114,25 @@ export function MapStateProvider({ children }: { children: ReactNode }) {
         cancelEditing(true);
         setSnapPosition("half");
       } else if (tab === "add") {
-        startCreate();
+        startCreateFromNav();
         setSnapPosition("full");
       }
     },
-    [cancelEditing, startCreate, setSnapPosition],
+    [cancelEditing, startCreateFromNav, setSnapPosition],
   );
+
+  // 統計画面の下部ナビから来たときは、指定された状態（一覧・追加）で開く。1 回だけ処理する
+  const urlTabHandledRef = useRef(false);
+  useEffect(() => {
+    if (urlTabHandledRef.current) return;
+    urlTabHandledRef.current = true;
+
+    const tab = readMobileTabParam(window.location.search);
+    if (!tab) return;
+    window.history.replaceState(null, "", removeMobileTabParam(window.location.href));
+    // エフェクト内の同期的な setState を避ける（useMapViewState の ?id= と同じ）
+    if (isMobile) queueMicrotask(() => handleSelectMobileTab(tab));
+  }, [isMobile, handleSelectMobileTab]);
 
   const stateValue = useMemo<MapStateValueType>(
     () => ({
