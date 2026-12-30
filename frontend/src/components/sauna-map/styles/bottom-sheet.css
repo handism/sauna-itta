@@ -61,11 +61,26 @@
     justify-content: center;
   }
 
-  .bottom-sheet-map-btn {
+  /*
+   * 「地図を見る」があるときは施設名を左に寄せ、ボタンの手前で省略する。
+   * つまみだけはシートの中央に残したいので、ヘッダーを基準に絶対配置する。
+   */
+  .bottom-sheet-header:has(> .bottom-sheet-map-btn) .bottom-sheet-handle {
     position: absolute;
-    right: 0.75rem;
-    top: 50%;
-    transform: translateY(-50%);
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .bottom-sheet-header:has(> .bottom-sheet-map-btn) .bottom-sheet-handle-bar-container {
+    align-items: flex-start;
+    /* 絶対配置にしたつまみの高さ（5px）と間隔（6px）の分 */
+    padding-top: 11px;
+  }
+
+  .bottom-sheet-map-btn {
+    flex-shrink: 0;
+    margin-right: 0.75rem;
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -85,12 +100,13 @@
   }
 
   .bottom-sheet-map-btn:hover {
-    transform: translateY(-50%) scale(1.04);
+    transform: scale(1.04);
   }
 
   /* ハンドル領域 */
   .bottom-sheet-handle-wrapper {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     padding: 10px 0 6px;
     display: flex;
     justify-content: center;
@@ -200,14 +216,13 @@
     right: 0;
     height: calc(56px + env(safe-area-inset-bottom, 0px));
     z-index: calc(var(--z-sheet) + 1);
-    background: var(--glass-heavy);
+    /* .bottom-sheet と同じく不透明にする。面だけだと裏の一覧の文字がタブ名に重なって透ける */
+    background: linear-gradient(var(--glass-heavy), var(--glass-heavy)), var(--background);
     border-top: 1px solid var(--glass-border);
     display: flex;
     justify-content: space-around;
     align-items: center;
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     box-sizing: border-box;
   }
 

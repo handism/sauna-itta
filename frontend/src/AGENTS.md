@@ -9,7 +9,7 @@
 - レイアウト値・色・z-index は `styles/base.css` のトークンを使う。`var(--foo)` は定義を確認し、`var(--foo, #hex)` のフォールバックは書かない。
 - 色トークンは `:root` と `.light-theme` の両方に定義する。グラデーションの2色目もトークン化する（`--accent-water-deep` など）。
 - 面に重ねる色は `--overlay-subtle` / `--overlay-hover`（`rgba(255,255,255,…)` を直書きしない）。`--glass-hover` の上に `color: #fff` を固定しない。
-- エラーは面に `--error`、文字に `--error-text`。
+- エラーは面に `--error`、文字に `--error-text`。「行きたい」は面・アイコンに `--accent-wishlist`、文字に `--accent-wishlist-text`。
 - 文字サイズは `--text-xs`〜`--text-3xl`（12/13/14/16/18/20/24px）だけ。12px 未満の段階を足さない。インラインスタイルもトークンを使う（Recharts の SVG 目盛りは対象外）。
 - 太さは 400 / 600 / 700 だけ（インラインの `fontWeight` も）。
 - 影は `--shadow-sm`〜`--shadow-xl`、下端からせり上がる面は `--shadow-up`、地図のマーカー・クラスタは両テーマ共通の `--shadow-marker-*`。発光（`--primary-glow`）は影の後ろに並べる。
@@ -22,12 +22,13 @@
 
 - **タッチターゲット**: 最低 24px、モバイル（`max-width: 767px`）は 44px 以上。44px の保証は各 CSS ファイル末尾の `@media (max-width: 767px)` ブロックにまとめ、新しい小さな操作要素は対応するブロックへ追記する。モバイル境界は全画面で 767px。
 - **スクロール領域の固定要素**: `.form-actions` は `position: sticky` で、`bottom` を `.sidebar-content` / `.bottom-sheet-content` の `padding-bottom` ぶん負にしている（余白を変えたら揃える）。`.sauna-search-sticky` は `.sauna-list` の直下に置き（包むと固定されない）、`top` と左右の負マージンは同じ余白に合わせる。詳細フィルターとチップは固定に含めない。
-- **不透明にする面**: `.sidebar-content`・`.bottom-sheet`・`.form-actions` は `--glass-heavy` の下に `--background` を敷く。
+- **不透明にする面**: `.sidebar-content`・`.bottom-sheet`・`.mobile-nav-bar`・`.form-actions` は `--glass-heavy` の下に `--background` を敷く。
 - `.sidebar-content` は一覧表示中（`:has(> .sauna-list)`）だけ下端 1.5rem を `mask-image` でフェードする。`.sidebar` の `box-shadow` は `--shadow-xl` だけ。
 - モバイルの `.bottom-sheet--half`（60vh）で記録が数件見えるよう、一覧上部の操作部の高さを保つ（行を足すならアイコンだけに畳めないか検討。`.view-mode-label` はモバイルで非表示）。
 - **クイックフィルターの横スクロール**: `scrollbar-width: thin` を維持し、モバイルは `.quick-filter-scroll-hint`（矢印だけ、`position: absolute` + `pointer-events: none` で右端に重ねる）、デスクトップは `.quick-filter-container::after` のフェード（不透明な色＋`mask-image`）だけで示す。下の余白は `.quick-filter-container` 側に持たせる。
 - **サイドバーのヘッダー**: デスクトップはタイトルと操作を2段にし、主操作は「記録する」の文字付き（`.sidebar-action-btn--primary`、塗りはこれだけ）。入力中も消さず `disabled` で中立色にする。モバイルは文字を隠して 44px を保ち、読み上げ名は用途の分かる文言にする。統計への入口は `.sidebar-action-btn--labeled`。折りたたみボタンは右端。操作を足すときははみ出さないか実ブラウザで確認する。
 - 新規登録のフォーム下端は `:has(> .form-actions-secondary--single)` で保存とキャンセルを1行に並べる。
+- ボトムシートの選択中の施設名は「地図を見る」の手前で省略する（ボタンを絶対配置に戻すと長い名前に重なる）。
 - ボトムシートの「N件表示中」（`.bottom-sheet-summary-badge`）は `min` のときだけ出す。
 - `MobileNavBar` はマップ・一覧・追加・統計の4項目だけ（詳細フィルターは `FilterToggleButton`）。`.mobile-nav-item--add` は常に不透明。
 - 統計の `StatsHeader` はモバイルで「マップに戻る」をアイコンだけにし（`.backLinkLabel` は読み上げに残す）、`h1` に `word-break: keep-all` と `text-wrap: balance`。TOP 5 の「地図で見る」も同様（`.mapJumpLabel`）。
