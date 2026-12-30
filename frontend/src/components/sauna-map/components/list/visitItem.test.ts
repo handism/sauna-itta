@@ -16,7 +16,6 @@ function props(overrides: Partial<VisitItemProps> = {}): VisitItemProps {
   return {
     visit,
     isHovered: false,
-    isSelected: false,
     onEdit: vi.fn(),
     setFilters: vi.fn(),
     onOpenImage: vi.fn(),
@@ -25,16 +24,12 @@ function props(overrides: Partial<VisitItemProps> = {}): VisitItemProps {
 }
 
 describe("areVisitItemPropsEqual", () => {
-  it("記録・ホバー・選択が同じなら再描画しない", () => {
+  it("記録・ホバーが同じなら再描画しない", () => {
     expect(areVisitItemPropsEqual(props(), props())).toBe(true);
   });
 
   it("ホバー状態が変わったら再描画する", () => {
     expect(areVisitItemPropsEqual(props(), props({ isHovered: true }))).toBe(false);
-  });
-
-  it("選択状態が変わったら再描画する", () => {
-    expect(areVisitItemPropsEqual(props(), props({ isSelected: true }))).toBe(false);
   });
 
   it("記録の参照が変わったら再描画する", () => {

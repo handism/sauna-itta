@@ -1,6 +1,7 @@
 export * from "./common";
 export * from "./map";
 export * from "./form";
+export * from "./detail/VisitDetail";
 export * from "./list";
 export * from "./DesktopSidebar";
 export * from "./SidebarHeader";

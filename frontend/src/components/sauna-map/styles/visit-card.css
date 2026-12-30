@@ -21,6 +21,7 @@
   overflow: hidden;
   content-visibility: auto;
   contain-intrinsic-size: 150px;
+  scroll-margin-block: 8rem 3rem;
   margin-bottom: 0.85rem;
 }
 
@@ -48,37 +49,8 @@
   box-shadow: var(--shadow-md);
 }
 
-/*
- * 選択した瞬間に 1 回だけ光らせる。無限に脈打たせると、選択中のカードの感想やタグを
- * 読んでいる間ずっと枠が明滅して読みにくい（選択中であることは枠の色で伝わる）。
- * 影は --shadow-* と --primary-glow から取り、色を直書きしない（ライトテーマで濃い橙が落ちる）。
- */
-@keyframes selectedPulse {
-  0% {
-    box-shadow: 0 0 0 0 var(--primary-glow), var(--shadow-md);
-  }
-  50% {
-    box-shadow: 0 0 0 6px var(--primary-glow), var(--shadow-lg), var(--shadow-glow);
-  }
-  100% {
-    box-shadow: 0 0 0 1px var(--primary), var(--shadow-md), var(--shadow-glow);
-  }
-}
-
-.sauna-card.is-selected {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--primary) 15%, transparent) 0%,
-    var(--overlay-subtle) 100%
-  );
-  border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary), var(--shadow-md), var(--shadow-glow);
-  animation: selectedPulse 0.6s cubic-bezier(0.4, 0, 0.6, 1) 1;
-}
-
 .sauna-card:hover::before,
-.sauna-card.is-hovered::before,
-.sauna-card.is-selected::before {
+.sauna-card.is-hovered::before {
   opacity: 1;
   transform: scaleY(1);
 }
@@ -95,31 +67,6 @@
   align-items: center;
   gap: 0.4rem;
   flex-shrink: 0;
-}
-
-/*
- * 選択の解除は記録を消す操作ではないため、エラー色（赤）にしない。
- * 赤くすると「行きたい」の解除や削除と誤読される。
- */
-.sauna-card-deselect-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  background: var(--overlay-subtle);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  padding: 0.25rem 0.6rem;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.2s ease;
-}
-
-.sauna-card-deselect-btn:hover {
-  background: var(--overlay-hover);
-  color: var(--foreground);
 }
 
 .sauna-card-edit-btn {
@@ -342,9 +289,9 @@
 }
 
 /*
- * 訪問コメントの省略表示（一覧カード・コンパクト行・地図ポップアップ共通）。
+ * 訪問コメントの省略表示（一覧カード）。
  * 省略は必ず VisitComment 経由にし、ここだけで line-clamp を掛けないこと
- * （「続きを読む」が出ず、全文が編集画面でしか読めなくなります）。
+ * （「続きを読む」が出ず、続きがあることが伝わらなくなります）。
  */
 .visit-comment {
   display: flex;
@@ -397,7 +344,6 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  margin-top: 0.52rem;
   font-size: var(--text-sm);
   color: var(--primary);
   text-decoration: none;
@@ -427,14 +373,13 @@
 
 /*
  * 「また行った」／「行った！」（RevisitButton）。経路リンクと並べるため形を揃え、
- * 押せることが分かるよう文字色だけアクセントにする。地図ポップアップでは --primary で塗る。
+ * 押せることが分かるよう文字色だけアクセントにする。施設の詳細では --primary で塗る。
  */
 .revisit-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  margin-top: 0.52rem;
   padding: 0.5rem 0.72rem;
   min-height: 40px;
   border: 1px solid var(--glass-border);
@@ -463,13 +408,6 @@
 .revisit-btn--primary:hover {
   background: var(--primary-hover);
   border-color: var(--primary-hover);
-}
-
-/* 経路リンクと「また行った」を 1 行に並べる（狭いときは折り返す） */
-.sauna-card-footer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 
 .history-section-toggle {
@@ -729,27 +667,6 @@
 }
 
 @media (max-width: 767px) {
-  .route-link {
-    width: 100%;
-    min-height: 44px;
-    margin-top: 0.65rem;
-    font-size: var(--text-md);
-    justify-content: center;
-  }
-
-  .revisit-btn {
-    min-height: 44px;
-    margin-top: 0.65rem;
-    font-size: var(--text-md);
-  }
-
-  /* .route-link はモバイルで幅いっぱいになるため、並べるときは等分にする */
-  .sauna-card-footer-actions > .route-link,
-  .sauna-card-footer-actions > .revisit-btn {
-    flex: 1 1 0;
-    width: auto;
-  }
-
   .sauna-card {
     padding: 1rem;
     min-height: 44px;
@@ -761,7 +678,6 @@
 
   .sauna-card-select-btn,
   .sauna-card-edit-btn,
-  .sauna-card-deselect-btn,
   .history-delete-btn,
   .location-change-btn,
   .visit-comment-toggle {

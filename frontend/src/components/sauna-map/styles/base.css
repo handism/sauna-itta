@@ -67,6 +67,12 @@
   --radius-full: 9999px;
 
   /*
+   * モバイルのボトムシートの高さ（下部ナビ 56px と上の余白 20px を除いた分）。
+   * 半分の位置で画面の外に出る分を、施設の詳細（visit-detail.css）が差し引くのに使う
+   */
+  --sheet-height: calc(100dvh - (56px + env(safe-area-inset-bottom, 0px)) - env(safe-area-inset-top, 0px) - 20px);
+
+  /*
    * デザイントークン: Z-Index 階層
    * コンポーネント間で重なり順が破綻しないよう、任意の数値は書かずに必ず以下のトークンを参照すること。
    * map-base(0) -> map-overlay(10) -> controls(500) -> sidebar(1000) -> sheet(1100) -> modal(1500~2000) -> toast(9999)

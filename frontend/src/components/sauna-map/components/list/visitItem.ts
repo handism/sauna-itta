@@ -10,17 +10,16 @@ import { EditVisitHandler, SaunaVisit, VisitFilters } from "../../types";
 export interface VisitItemProps {
   visit: SaunaVisit;
   isHovered: boolean;
-  isSelected: boolean;
   onHoverVisit?: (id: string | null) => void;
+  /** 施設の詳細を開く */
   onSelectVisit?: (visit: SaunaVisit) => void;
-  onDeselectVisit?: () => void;
   onEdit: EditVisitHandler;
   setFilters: Dispatch<SetStateAction<VisitFilters>>;
   onOpenImage: (src: string) => void;
 }
 
 /**
- * 再描画が必要なのは「表示中の記録そのもの」か「ホバー／選択状態」が変わったときだけ。
+ * 再描画が必要なのは「表示中の記録そのもの」か「ホバー状態」が変わったときだけ。
  * コールバック類は毎レンダー新しい関数になり得るため、意図的に比較対象から外している。
  */
 export function areVisitItemPropsEqual(
@@ -29,7 +28,6 @@ export function areVisitItemPropsEqual(
 ): boolean {
   return (
     prevProps.isHovered === nextProps.isHovered &&
-    prevProps.isSelected === nextProps.isSelected &&
     prevProps.visit === nextProps.visit
   );
 }

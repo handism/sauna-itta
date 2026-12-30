@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useModalBehavior } from "../../hooks/useModalBehavior";
 
@@ -14,7 +15,9 @@ export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
 
   if (!src) return null;
 
-  return (
+  // サイドバー（backdrop-filter）とボトムシート（transform）は position: fixed の基準になるため、
+  // その中に描画すると拡大写真がパネルの内側に収まってしまう。body の直下に出す
+  return createPortal(
     <div
       className="image-lightbox-overlay"
       onClick={onClose}
@@ -47,6 +50,7 @@ export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
           <X size={20} />
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

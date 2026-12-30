@@ -1,5 +1,5 @@
-import { renderHook, act } from "@testing-library/react";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { renderHook, act, waitFor } from "@testing-library/react";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { ReactNode } from "react";
 import { getTodayDate } from "../utils/date";
 import {
@@ -203,7 +203,7 @@ describe("SaunaMap Contexts", () => {
     expect(result.current.editor.editingId).toBeNull();
   });
 
-  it("モバイルでは編集の開始でシートを最大化し、終了で最小化すること", () => {
+  it("モバイルでは編集の開始でシートを最大化し、終えたら詳細を見せる半分の位置へ戻すこと", () => {
     // isMobile の初期値は innerWidth から決まる（MOBILE_BREAKPOINT = 768）
     const originalWidth = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { value: 500, configurable: true });
@@ -223,12 +223,12 @@ describe("SaunaMap Contexts", () => {
 
       /*
        * 保存完了時は VisitForm がこれを呼ぶ。キャンセル (handleCancelEditing) と
-       * 同じくシートを最小化して地図を見せること。
+       * 同じく、編集していた記録の詳細へ戻ること。
        */
       act(() => {
         result.current.mapState.handleEditingFinished();
       });
-      expect(result.current.mapState.snapPosition).toBe("min");
+      expect(result.current.mapState.snapPosition).toBe("half");
     } finally {
       Object.defineProperty(window, "innerWidth", {
         value: originalWidth,
@@ -432,22 +432,69 @@ describe("SaunaMap Contexts", () => {
     expect(result.current.state.hoveredId).toBe("1");
   });
 
-  it("選択状態の変更で MapStateActions の参照が変わらないこと", () => {
-    const { result } = renderHook(
-      () => ({
-        state: useSaunaMapStateValue(),
-        actions: useSaunaMapActions(),
-      }),
-      { wrapper },
-    );
+  describe("施設の詳細", () => {
+    const setup = async () => {
+      const hook = renderHook(
+        () => ({
+          visits: useVisitsData().visits,
+          state: useSaunaMapStateValue(),
+          actions: useSaunaMapActions(),
+          editor: useSaunaEditorState(),
+          editorActions: useSaunaEditorActions(),
+        }),
+        { wrapper },
+      );
+      await waitFor(() => expect(hook.result.current.visits.length).toBeGreaterThan(1));
+      return hook;
+    };
 
-    const actionsBefore = result.current.actions;
+    afterEach(() => window.history.replaceState(null, "", "/"));
 
-    act(() => {
-      result.current.actions.setSelectedId("123");
+    it("選択しても MapStateActions の参照は変わらず、URL に記録の ID が付くこと", async () => {
+      const { result } = await setup();
+      const actionsBefore = result.current.actions;
+      const visit = result.current.visits[0];
+
+      act(() => result.current.actions.handleSelectVisit(visit));
+
+      expect(result.current.state.selectedVisit).toBe(visit);
+      expect(result.current.actions).toBe(actionsBefore);
+      expect(new URLSearchParams(window.location.search).get("id")).toBe(visit.id);
     });
 
-    expect(result.current.state.selectedId).toBe("123");
-    expect(result.current.actions).toBe(actionsBefore);
+    it("折りたたんだサイドバーは、記録を選ぶと開くこと", async () => {
+      const { result } = await setup();
+      act(() => result.current.editorActions.toggleSidebar());
+      expect(result.current.editor.isSidebarExpanded).toBe(false);
+
+      act(() => result.current.actions.handleSelectVisit(result.current.visits[0]));
+      expect(result.current.editor.isSidebarExpanded).toBe(true);
+    });
+
+    it("編集をやめると、その記録の詳細へ戻ること", async () => {
+      const { result } = await setup();
+      const visit = result.current.visits[0];
+      act(() => result.current.actions.handleEditVisit(visit));
+      expect(result.current.editor.editingId).toBe(visit.id);
+
+      act(() => result.current.actions.handleCancelEditing());
+      expect(result.current.editor.isAdding).toBe(false);
+      expect(result.current.state).toMatchObject({ selectedId: visit.id, snapPosition: "half" });
+    });
+
+    it("新規登録や下部ナビの操作では詳細を閉じること", async () => {
+      const { result } = await setup();
+      const visit = result.current.visits[0];
+      act(() => result.current.actions.handleSelectVisit(visit));
+      act(() => result.current.actions.handleStartNewVisit());
+      expect(result.current.editor.isCreating).toBe(true);
+      expect(result.current.state).toMatchObject({ selectedId: null, snapPosition: "full" });
+
+      for (const [tab, snap] of [["map", "min"], ["list", "half"]] as const) {
+        act(() => result.current.actions.handleSelectVisit(visit));
+        act(() => result.current.actions.handleSelectMobileTab(tab));
+        expect(result.current.state).toMatchObject({ selectedId: null, snapPosition: snap });
+      }
+    });
   });
 });

@@ -13,6 +13,7 @@ import {
   useVisitsActions,
   useSaunaEditorState,
   useSaunaEditorActions,
+  useSaunaMapActions,
 } from "../context";
 import { SidebarHeaderView } from "./SidebarHeader";
 import { cx } from "../utils/classNames";
@@ -37,6 +38,8 @@ export interface DesktopSidebarViewProps {
   importInputRef: RefObject<HTMLInputElement | null>;
   onImportClick: () => void;
   onImportChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  /** 本文の上に重ねる施設の詳細。開いている間、下の一覧は位置を保ったまま操作できなくする */
+  detail?: ReactNode;
   children: ReactNode;
 }
 
@@ -60,6 +63,7 @@ export function DesktopSidebarView({
   importInputRef,
   onImportClick,
   onImportChange,
+  detail,
   children,
 }: DesktopSidebarViewProps) {
   return (
@@ -113,7 +117,12 @@ export function DesktopSidebarView({
           userEmail={userEmail}
         />
 
-        <div className="sidebar-content">{children}</div>
+        <div className="panel-body">
+          <div className="sidebar-content" inert={Boolean(detail)}>
+            {children}
+          </div>
+          {detail}
+        </div>
 
         <input
           ref={importInputRef}
@@ -128,7 +137,7 @@ export function DesktopSidebarView({
 }
 
 /** Context から値を集めて View へ渡すだけのコンテナ（テストは DesktopSidebarView を描画する） */
-export function DesktopSidebar({ children }: { children: ReactNode }) {
+export function DesktopSidebar({ detail, children }: { detail?: ReactNode; children: ReactNode }) {
   const {
     isMobileMenuOpen,
     mobileMenuRef,
@@ -142,7 +151,8 @@ export function DesktopSidebar({ children }: { children: ReactNode }) {
   const { importInputRef, exportVisits, handleImportData, logout } = useVisitsActions();
   const { importing, exporting, dataSource, user } = useVisitsStatus();
   const { isSidebarExpanded, isAdding } = useSaunaEditorState();
-  const { toggleSidebar, startNewVisit } = useSaunaEditorActions();
+  const { toggleSidebar } = useSaunaEditorActions();
+  const { handleStartNewVisit } = useSaunaMapActions();
 
   return (
     <DesktopSidebarView
@@ -153,7 +163,7 @@ export function DesktopSidebar({ children }: { children: ReactNode }) {
       onToggleMobileMenu={toggleMobileMenu}
       onCloseMobileMenu={closeMobileMenu}
       isAdding={isAdding}
-      onStartNewVisit={startNewVisit}
+      onStartNewVisit={handleStartNewVisit}
       theme={theme}
       onToggleTheme={toggleTheme}
       onOpenShareView={openShareView}
@@ -165,6 +175,7 @@ export function DesktopSidebar({ children }: { children: ReactNode }) {
       importInputRef={importInputRef}
       onImportClick={() => importInputRef.current?.click()}
       onImportChange={handleImportData}
+      detail={detail}
     >
       {children}
     </DesktopSidebarView>

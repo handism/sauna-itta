@@ -76,18 +76,28 @@ describe("BottomSheet", () => {
     expect(onSnapChange).not.toHaveBeenCalled();
   });
 
-  it("shows '地図を見る' button when selectedVisitName is provided and snapPosition is not 'min', and clicking it calls onSnapChange('min')", () => {
+  it("詳細を開いている間、下の一覧だけを inert にする", () => {
     render(
-      <BottomSheet snapPosition="half" onSnapChange={onSnapChange} filteredCount={3} selectedVisitName="サウナA">
+      <BottomSheet snapPosition="half" onSnapChange={onSnapChange} detail={<p>施設の詳細</p>} selectedVisitName="サウナA">
         <p>リスト本体</p>
       </BottomSheet>
     );
 
-    const mapBtn = screen.getByRole("button", { name: "シートを閉じて地図で選択中のピンを確認" });
-    expect(mapBtn).toBeInTheDocument();
+    expect(screen.getByText("リスト本体").closest("[inert]")).not.toBeNull();
+    expect(screen.getByText("施設の詳細").closest("[inert]")).toBeNull();
+    // 施設名は詳細の見出しにあるので、つまみの下には重ねて出さない
+    expect(screen.queryByText("サウナA")).toBeNull();
+  });
 
-    fireEvent.click(mapBtn);
-    expect(onSnapChange).toHaveBeenCalledWith("min");
+  it("詳細を開いたまま最小にしたら、件数の代わりに施設名を出す", () => {
+    render(
+      <BottomSheet snapPosition="min" onSnapChange={onSnapChange} filteredCount={3} selectedVisitName="サウナA">
+        <p>リスト本体</p>
+      </BottomSheet>
+    );
+
+    expect(screen.getByText("サウナA")).toBeInTheDocument();
+    expect(screen.queryByText("3件表示中")).toBeNull();
   });
 
   it("件数は最小位置のときだけ出す（開いているときは一覧の見出しと重複するため）", () => {

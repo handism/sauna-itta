@@ -46,7 +46,6 @@ describe("VisitListView の増分レンダリング", () => {
     onEdit: vi.fn(),
     selectedId: null,
     onSelectVisit: vi.fn(),
-    onDeselectVisit: vi.fn(),
     hoveredId: null,
     onHoverVisit: vi.fn(),
   };

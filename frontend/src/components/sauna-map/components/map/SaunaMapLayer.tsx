@@ -37,7 +37,7 @@ export function SaunaMapLayer({
   // 初期表示の範囲は絞り込み前の全件から決める（「表示範囲内だけ」の絞り込みは地図の範囲から
   // 求めるため、絞り込み後の記録で範囲を決めると循環する）
   const { visits } = useVisitsData();
-  const { editingId, selectedLocation, isCreating } = useSaunaEditorState();
+  const { editingId, selectedLocation, isAdding, isCreating } = useSaunaEditorState();
   const { handleLocationSelect, handleBoundsChange } = useSaunaEditorActions();
   const {
     hoveredId,
@@ -48,7 +48,6 @@ export function SaunaMapLayer({
     toggleClustering,
     showBadges,
     handleSelectVisit,
-    handleEditVisit,
   } = useSaunaMapState();
 
   return (
@@ -96,8 +95,8 @@ export function SaunaMapLayer({
           hoveredId={hoveredId}
           showBadges={showBadges}
           enableClustering={enableClustering}
-          onEdit={handleEditVisit}
-          onSelectVisit={handleSelectVisit}
+          // 入力中はサイドバー・シートがフォームで埋まっていて、詳細を開けない
+          onSelectVisit={isAdding ? undefined : handleSelectVisit}
         />
 
         {isCreating && <LocationPicker onLocationSelect={handleLocationSelect} />}

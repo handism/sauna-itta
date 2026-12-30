@@ -364,53 +364,6 @@
   cursor: wait;
 }
 
-/*
- * 高さの上限は MapController が開くたびに画面に合わせて渡す（吹き出し全体の高さなので、
- * 枠と余白の 32px を引く）。はみ出す分は .popup-body の中でスクロールさせる。
- */
-.popup-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 240px;
-  max-height: calc(var(--popup-max-height, 420px) - 32px);
-}
-
-.popup-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-  scrollbar-width: thin;
-  scrollbar-color: var(--glass-border) transparent;
-  /*
-   * 続きがあるときだけ下端に影を出す。影（scroll）は枠に固定され、上に重ねた面（local）は
-   * 内容と一緒に動くため、最後まで送ると面が影を隠す。スマホは操作するまでスクロールバーが出ない。
-   */
-  background:
-    linear-gradient(transparent, var(--glass-heavy) 60%) bottom / 100% 28px no-repeat local,
-    linear-gradient(transparent, color-mix(in srgb, var(--foreground) 24%, transparent)) bottom / 100% 12px no-repeat scroll;
-}
-
-/* 写真が無いときは施設名が右上の閉じるボタンと並ぶため、その分を空ける */
-.popup-body > .popup-title:first-child {
-  padding-right: 1.5rem;
-}
-
-/* 主役の「また行った」を 1 行目に、経路と編集を 2 行目に並べる */
-.popup-actions {
-  flex-shrink: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-
-.popup-title {
-  margin: 0 0 0.25rem;
-  color: var(--primary);
-}
-
 .wishlist-chip {
   display: inline-flex;
   align-items: center;
@@ -422,87 +375,6 @@
 
 .wishlist-chip--compact {
   margin-left: 0.25rem;
-}
-
-.popup-area {
-  font-size: var(--text-sm);
-  opacity: 0.7;
-  margin-bottom: 0.25rem;
-}
-
-.popup-rating {
-  font-size: var(--text-sm);
-  margin-bottom: 0.5rem;
-}
-
-.popup-comment {
-  font-size: var(--text-md);
-  opacity: 0.86;
-  white-space: pre-wrap;
-}
-
-/* 日付・訪問回数は VisitMetaInfo（一覧カードと共通）。ポップアップでは余白だけ変える */
-.popup-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-top: 0.5rem;
-  font-size: var(--text-xs);
-  opacity: 0.55;
-}
-
-/*
- * Leaflet の .leaflet-popup-content p（margin: 1.3em 0）と .leaflet-container a（#0078A8）が
- * 共通部品のスタイルより詳細度が高いため、ポップアップ内では詳細度を上げて戻す
- */
-.leaflet-popup-content .visit-comment-text {
-  margin: 0;
-}
-
-.leaflet-container a.route-link {
-  color: var(--primary);
-}
-
-/* 経路リンクは RouteLink（.route-link と併用）。余白は .popup-actions の gap に任せる */
-.popup-actions > .popup-link {
-  margin-top: 0;
-  padding-inline: 0.5rem;
-  background: var(--glass);
-  box-sizing: border-box;
-  white-space: nowrap;
-}
-
-/*
- * ポップアップで塗りにするのは「また行った」だけ（主役の操作を 1 つに絞る）。
- * 編集は枠線だけの補助の操作にする。
- */
-.popup-actions > .popup-revisit-btn {
-  grid-column: 1 / -1;
-  margin-top: 0;
-  min-height: 42px;
-  font-size: var(--text-md);
-}
-
-.popup-edit-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 0.62rem 0.5rem;
-  background: var(--overlay-subtle);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-sm);
-  color: var(--foreground);
-  font: inherit;
-  font-size: var(--text-md);
-  font-weight: 600;
-  cursor: pointer;
-  min-height: 42px;
-}
-
-.popup-edit-btn:hover {
-  background: var(--overlay-hover);
 }
 
 /* Pin Hint: モバイルで場所選択中に表示するフローティング案内バー */
@@ -622,9 +494,6 @@
 
 /* JS側の MOBILE_BREAKPOINT（sauna-map/utils.ts）と値を揃えること */
 @media (max-width: 767px) {
-  .popup-link,
-  .popup-revisit-btn,
-  .popup-edit-btn,
   .pin-hint-cancel {
     min-height: 44px;
   }

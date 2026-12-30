@@ -4,6 +4,7 @@ import { useState } from "react";
 import "leaflet/dist/leaflet.css";
 
 import { ShareModal } from "./components/ShareModal";
+import { VisitDetail } from "./components/detail/VisitDetail";
 import { VisitForm } from "./components/form/VisitForm";
 import { VisitList } from "./components/list/VisitList";
 import { ConfirmModal } from "./components/common/ConfirmModal";
@@ -81,11 +82,16 @@ function SaunaMapContent() {
 
   const {
     snapPosition,
+    returnSnap,
     setSnapPosition,
     selectedVisit,
     handleCancelEditing,
     handleSelectMobileTab,
   } = useSaunaMapState();
+
+  // 編集中もその記録を選んだままなので、フォームを閉じると詳細へ戻る
+  const detail =
+    selectedVisit && !isAdding ? <VisitDetail key={selectedVisit.id} visit={selectedVisit} /> : null;
 
   if (!mounted) {
     return <div className="map-container" style={{ background: "var(--background)", height: "100%", width: "100%" }} />;
@@ -119,7 +125,7 @@ function SaunaMapContent() {
         地図側にも案内バーを出すと、同じ指示が画面の 2 か所に並ぶ
       */}
       {!isMobilePickingLocation && !isMobile && (
-        <DesktopSidebar>
+        <DesktopSidebar detail={detail}>
           {isAdding ? <VisitForm /> : <VisitList />}
         </DesktopSidebar>
       )}
@@ -130,7 +136,8 @@ function SaunaMapContent() {
           snapPosition={snapPosition}
           onSnapChange={setSnapPosition}
           filteredCount={filteredVisits.length}
-          selectedVisitName={selectedVisit?.name}
+          selectedVisitName={detail ? selectedVisit?.name : undefined}
+          detail={detail}
         >
           {isAdding ? <VisitForm /> : <VisitList />}
         </BottomSheet>
@@ -140,7 +147,7 @@ function SaunaMapContent() {
       {!isMobilePickingLocation && isMobile && (
         <MobileNavBar
           onSelectTab={handleSelectMobileTab}
-          snapPosition={snapPosition}
+          snapPosition={detail ? returnSnap : snapPosition}
           isAdding={isAdding}
         />
       )}

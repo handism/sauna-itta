@@ -15,22 +15,36 @@ export function useIncrementalList(
   const selectedIndex = selectedId
     ? filteredVisits.findIndex((v) => v.id === selectedId)
     : -1;
-  const visibleCount = Math.max(
-    initialRenderCount + extraCount,
-    selectedIndex + 1
-  );
+  // 選んだ記録の行まで描画を伸ばし、選択を外しても縮めない
+  // （縮めると、詳細を閉じて一覧へ戻ったときに見ていた行が消える）
+  if (selectedIndex + 1 > initialRenderCount + extraCount) {
+    setExtraCount(selectedIndex + 1 - initialRenderCount);
+  }
+  const visibleCount = initialRenderCount + extraCount;
   const renderedVisits = filteredVisits.slice(0, visibleCount);
   const hasMore = filteredVisits.length > renderedVisits.length;
 
-  // 選んだ記録へは選んだときだけ寄せる。描画件数（visibleCount）の増加では寄せない
-  // （一覧を下へ読み進めて追加読み込みが走るたびに、選択中の行へ引き戻されるため）。
-  // 選んだ記録の行は visibleCount が selectedIndex + 1 以上を保証するため、同じ描画で DOM にある
+  /*
+   * 選んだ記録の行を見える位置へ寄せる。詳細の下に隠れている間に済ませ、閉じたときに続きから見られる。
+   * 一覧から選んだときは既に見えているので動かない（nearest）。描画件数（visibleCount）の増加では
+   * 寄せない（一覧を読み進めて追加読み込みが走るたびに引き戻されるため）。
+   */
+  const lastSelectedIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!selectedId || !containerRef.current) return;
-    const targetEl = containerRef.current.querySelector<HTMLElement>(
-      `[data-visit-id="${selectedId}"]`
-    );
-    targetEl?.scrollIntoView?.({ behavior: getScrollBehavior(), block: "center" });
+    const findRow = (id: string) =>
+      containerRef.current?.querySelector<HTMLElement>(`[data-visit-id="${CSS.escape(id)}"]`);
+
+    if (selectedId) {
+      lastSelectedIdRef.current = selectedId;
+      findRow(selectedId)?.scrollIntoView?.({ behavior: getScrollBehavior(), block: "nearest" });
+      return;
+    }
+    const lastId = lastSelectedIdRef.current;
+    lastSelectedIdRef.current = null;
+    // 詳細の「閉じる」ボタンごと消えてフォーカスが失われたときだけ、開いた行へ戻す
+    if (lastId && document.activeElement === document.body) {
+      findRow(lastId)?.querySelector<HTMLElement>("h3 button")?.focus({ preventScroll: true });
+    }
   }, [selectedId]);
 
   useEffect(() => {

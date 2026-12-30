@@ -1,6 +1,6 @@
 import { render, cleanup } from "@testing-library/react";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { MapController, SELECT_ZOOM, VISIT_POPUP_CLASS } from "./MapController";
+import { MapController, SELECT_ZOOM } from "./MapController";
 import * as reactLeaflet from "react-leaflet";
 import * as motion from "../../utils/motion";
 
@@ -14,14 +14,12 @@ vi.mock("../../utils/motion", () => ({
 }));
 
 describe("MapController", () => {
-  let mockMap: Record<"getZoom" | "flyTo" | "on" | "off", ReturnType<typeof vi.fn>>;
+  let mockMap: Record<"getZoom" | "flyTo", ReturnType<typeof vi.fn>>;
 
   beforeEach(() => {
     mockMap = {
       getZoom: vi.fn(),
       flyTo: vi.fn(),
-      on: vi.fn(),
-      off: vi.fn(),
     };
     // The cast is needed because useMap expects a full Map instance,
     // but we only implement the methods we need
@@ -90,7 +88,9 @@ describe("MapController", () => {
     beforeEach(() => {
       sidebar = document.createElement("aside");
       sidebar.className = "sidebar";
-      sidebar.getBoundingClientRect = () => rect(0, 460);
+      // 開いている途中（transform で左に隠れている）でも、開き終えた後の幅で計算すること
+      sidebar.getBoundingClientRect = () => rect(-460, 0);
+      Object.defineProperty(sidebar, "offsetWidth", { value: 460 });
       document.body.appendChild(sidebar);
 
       const container = document.createElement("div");
@@ -132,46 +132,12 @@ describe("MapController", () => {
 
       render(<MapController target={{ lat: 35.0, lng: 139.0 }} isMobile />);
 
-      // 見えているのは上の 320px（800 - 60vh）。中央の 160px に置くには中心を 240px 下へずらす
-      expect(unproject).toHaveBeenCalledWith({ x: 1000, y: 500 + 240 }, 14);
+      // 見えているのは上の 320px（800 - 60vh）。中央の 160px から、ピンの本体の分 16px 下げて置く
+      expect(unproject).toHaveBeenCalledWith({ x: 1000, y: 500 + 224 }, 14);
       expect(mockMap.flyTo).toHaveBeenCalledWith([35.0, 138.9], 14, { animate: true, duration: 1.2 });
 
       sheet.remove();
       vi.unstubAllGlobals();
-    });
-
-    describe("記録の吹き出し", () => {
-      const fire = (type: string, event: unknown) =>
-        mockMap.on.mock.calls.filter(([name]) => name === type).at(-1)?.[1](event);
-      const popupAt = (className: string) => ({
-        popup: { options: { className }, getLatLng: () => ({ lat: 35.0, lng: 139.0 }) },
-      });
-
-      it("開いたら、上限の高さでも上が切れない位置までピンを下げて移動し直す", () => {
-        render(<MapController target={null} />);
-        fire("popupopen", popupAt(VISIT_POPUP_CLASS));
-
-        // 地図の高さは 800。先端は 8 + 420 + 54 = 482 に置くので、中心は 82px 上になる
-        expect(unproject).toHaveBeenLastCalledWith({ x: 1000 - 230, y: 500 - 82 }, 14);
-        expect(mockMap.flyTo).toHaveBeenCalledOnce();
-      });
-
-      it("開いている記録をもう一度選んでも、吹き出しに合わせた位置を保つ", () => {
-        const { rerender } = render(<MapController target={null} />);
-        fire("popupopen", popupAt(VISIT_POPUP_CLASS));
-        rerender(<MapController target={{ lat: 35.0, lng: 139.0 }} />);
-        expect(unproject).toHaveBeenLastCalledWith({ x: 1000 - 230, y: 500 - 82 }, 14);
-
-        fire("popupclose", popupAt(VISIT_POPUP_CLASS));
-        rerender(<MapController target={{ lat: 35.0, lng: 139.0 }} />);
-        expect(unproject).toHaveBeenLastCalledWith({ x: 1000 - 230, y: 500 }, 14);
-      });
-
-      it("記録以外の吹き出し（場所の選択中）では地図を動かさない", () => {
-        render(<MapController target={null} />);
-        fire("popupopen", popupAt(""));
-        expect(mockMap.flyTo).not.toHaveBeenCalled();
-      });
     });
   });
 });

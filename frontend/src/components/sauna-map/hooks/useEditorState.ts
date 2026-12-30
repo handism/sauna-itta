@@ -18,7 +18,8 @@ type EditorAction =
   | { type: "start_repick" }
   | { type: "cancel_repick" }
   | { type: "cancel_edit"; completed: boolean; isMobile: boolean }
-  | { type: "toggle_sidebar" };
+  | { type: "toggle_sidebar" }
+  | { type: "expand_sidebar" };
 
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
@@ -73,6 +74,9 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         isSidebarExpanded: !state.isSidebarExpanded,
       };
 
+    case "expand_sidebar":
+      return state.isSidebarExpanded ? state : { ...state, isSidebarExpanded: true };
+
     default:
       return state;
   }
@@ -114,6 +118,7 @@ export function useEditorState(isMobile: boolean) {
   );
 
   const toggleSidebar = useCallback(() => dispatch({ type: "toggle_sidebar" }), []);
+  const expandSidebar = useCallback(() => dispatch({ type: "expand_sidebar" }), []);
 
   return useMemo(
     () => ({
@@ -125,6 +130,7 @@ export function useEditorState(isMobile: boolean) {
       cancelRepick,
       cancelEdit,
       toggleSidebar,
+      expandSidebar,
     }),
     [
       state,
@@ -135,6 +141,7 @@ export function useEditorState(isMobile: boolean) {
       cancelRepick,
       cancelEdit,
       toggleSidebar,
+      expandSidebar,
     ],
   );
 }

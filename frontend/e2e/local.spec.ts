@@ -50,3 +50,20 @@ test("地点検索は入力だけでは送信せず、明示操作で一度だ�
   await expect(page.getByRole("option", { name: /東京駅/ })).toBeVisible();
   expect(requestCount).toBe(1);
 });
+
+test("地図のピンから施設の詳細を開き、また行った記録をつけると訪問が増える", async ({ page }) => {
+  await page.goto("./");
+  await page.getByPlaceholder(/サウナ名/).fill("サウナしきじ");
+  await page.getByRole("button", { name: "サイドバーを折りたたむ" }).click();
+  await page.locator(".leaflet-marker-icon[aria-label='サウナしきじ']").click();
+
+  const detail = page.getByRole("region", { name: "施設の詳細" });
+  await expect(detail.getByText("1回訪問")).toBeInViewport();
+
+  await detail.getByRole("button", { name: "サウナしきじにまた行った記録をつける" }).click();
+  await page.locator("#visit-comment").fill("また来た");
+  await page.getByRole("button", { name: "更新する" }).click();
+
+  await expect(detail.getByText("2回訪問")).toBeVisible();
+  await expect(detail.getByRole("heading", { name: "以前の訪問（1回）" })).toBeVisible();
+});

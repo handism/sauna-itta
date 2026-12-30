@@ -12,7 +12,7 @@ interface RevisitButtonProps {
  *
  * 行きつけへの再訪はこのアプリで最も多い記録なので、編集を開いて「新しい訪問を追加」へ
  * 切り替える手順を踏ませず、今日の訪問を書く状態のフォームを直接開く。
- * 一覧カード・コンパクト行・地図ポップアップで文言と読み上げを揃えるため、必ずこれを使うこと。
+ * 置くのは施設の詳細だけ（一覧の行に並べると、記録の中身よりボタンが目立つ）。
  */
 export function RevisitButton({ visitName, isWishlist, onRevisit, className }: RevisitButtonProps) {
   return (

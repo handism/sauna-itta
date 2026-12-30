@@ -9,6 +9,5 @@ export * from "./LocationControl";
 export * from "./LocationPicker";
 export * from "./CurrentLocationMarker";
 export * from "./VisitMarkers";
-export * from "./SaunaMarkerPopup";
 export * from "./ZoomObserver";
 export * from "./MobilePinHint";

@@ -10,6 +10,7 @@ import {
   ReactNode,
 } from "react";
 import { useMapViewState } from "../hooks/useMapViewState";
+import { useSelectedVisitUrl } from "../hooks/useSelectedVisitUrl";
 import { useSaunaViewport } from "./UIContext";
 import { useVisitsData } from "./VisitsCRUDContext";
 import { useSaunaEditorActions } from "./EditorContext";
@@ -21,6 +22,8 @@ export interface MapStateValueType {
   selectedId: string | null;
   activeMapTarget: LatLng | null;
   snapPosition: SheetSnapPosition;
+  /** 詳細を閉じたときに戻るシート位置（下部ナビは、詳細を開く前の画面を選択中にする） */
+  returnSnap: SheetSnapPosition;
   enableClustering: boolean;
   showBadges: boolean;
   selectedVisit: SaunaVisit | null;
@@ -28,17 +31,18 @@ export interface MapStateValueType {
 
 export interface MapStateActionsType {
   setHoveredId: (id: string | null) => void;
-  setSelectedId: (id: string | null) => void;
   setSnapPosition: (pos: SheetSnapPosition) => void;
   handleZoomChange: (zoom: number) => void;
   toggleClustering: () => void;
+  /** 記録を選び、施設の詳細を開く（一覧・地図のピン・URL で共通） */
   handleSelectVisit: (visit: SaunaVisit) => void;
-  handleDeselectVisit: () => void;
+  /** 詳細を閉じる。snap を省くと、モバイルのシートは開く前の位置へ戻る */
+  handleCloseDetail: (snap?: SheetSnapPosition) => void;
+  handleStartNewVisit: () => void;
   handleEditVisit: (visit: SaunaVisit, options?: StartEditingOptions) => void;
   handleCancelEditing: (completed?: boolean) => void;
   /** 編集を閉じ終えたときのシート位置の後始末。保存完了時に VisitForm から呼ばれる */
   handleEditingFinished: () => void;
-  handleListSelectVisit: (visit: SaunaVisit) => void;
   handleSelectMobileTab: (tab: MobileTab) => void;
 }
 
@@ -52,73 +56,74 @@ export function MapStateProvider({ children }: { children: ReactNode }) {
   const { visits } = useVisitsData();
   // 必要なのは操作関数だけ。useSaunaEditorState() まで購読すると
   // サイドバーの開閉や場所選択のたびに Provider ごと再レンダリングされる
-  const { startEditing, cancelEditing, startCreateFromNav } = useSaunaEditorActions();
+  const { startEditing, cancelEditing, startNewVisit, startCreateFromNav, expandSidebar } =
+    useSaunaEditorActions();
 
   const {
     hoveredId,
     setHoveredId,
     selectedId,
-    setSelectedId,
-    mapTargetOverride,
+    selectedVisit,
+    mapTarget,
     snapPosition,
+    returnSnap,
     setSnapPosition,
+    selectVisit,
+    editVisit,
+    finishEdit,
+    closeVisit,
     handleZoomChange,
     enableClustering,
     toggleClustering,
     showBadges,
-    selectedVisit,
-    handleSelectVisit,
-    handleDeselectVisit,
-  } = useMapViewState(visits, isMobile);
+  } = useMapViewState(visits);
 
-  const activeMapTarget = mapTargetOverride;
-
-  // 編集の開始／終了はモバイルのシート位置と連動するため、呼び出し側で個別に
-  // setSnapPosition せずここへ集約する（リスト・マーカー・ピンヒントで共通）
-  const handleEditVisit = useCallback(
-    (visit: SaunaVisit, options?: StartEditingOptions) => {
-      setSelectedId(visit.id);
-      startEditing(visit, options);
-      if (isMobile) setSnapPosition("full");
+  const handleSelectVisit = useCallback(
+    (visit: SaunaVisit) => {
+      selectVisit(visit);
+      // デスクトップの詳細はサイドバーの中に出るため、折りたたんでいたら開く
+      expandSidebar();
     },
-    [setSelectedId, startEditing, isMobile, setSnapPosition],
+    [selectVisit, expandSidebar],
   );
 
-  // 保存でもキャンセルでも、編集を閉じたらシートは最小化して地図を見せる
-  const handleEditingFinished = useCallback(() => {
-    if (isMobile) setSnapPosition("min");
-  }, [isMobile, setSnapPosition]);
+  useSelectedVisitUrl({ visits, selectedId, onSelect: handleSelectVisit, onClose: closeVisit });
+
+  // 編集の開始／終了はモバイルのシート位置と連動するため、呼び出し側で個別に
+  // setSnapPosition せずここへ集約する（一覧・詳細・ピンヒントで共通）
+  const handleEditVisit = useCallback(
+    (visit: SaunaVisit, options?: StartEditingOptions) => {
+      editVisit(visit);
+      startEditing(visit, options);
+    },
+    [editVisit, startEditing],
+  );
+
+  const handleStartNewVisit = useCallback(() => {
+    // 開いていた詳細を残すと、登録を終えた後に関係のない施設が出る
+    closeVisit("full");
+    startNewVisit();
+  }, [closeVisit, startNewVisit]);
 
   const handleCancelEditing = useCallback(
     (completed = false) => {
       cancelEditing(completed);
-      handleEditingFinished();
+      finishEdit();
     },
-    [cancelEditing, handleEditingFinished],
-  );
-
-  const handleListSelectVisit = useCallback(
-    (visit: SaunaVisit) => {
-      handleSelectVisit(visit);
-      if (isMobile) setSnapPosition("half");
-    },
-    [handleSelectVisit, isMobile, setSnapPosition],
+    [cancelEditing, finishEdit],
   );
 
   const handleSelectMobileTab = useCallback(
     (tab: MobileTab) => {
-      if (tab === "map") {
-        cancelEditing(true);
-        setSnapPosition("min");
-      } else if (tab === "list") {
-        cancelEditing(true);
-        setSnapPosition("half");
-      } else if (tab === "add") {
+      if (tab === "add") {
         startCreateFromNav();
-        setSnapPosition("full");
+        closeVisit("full");
+        return;
       }
+      cancelEditing(true);
+      closeVisit(tab === "list" ? "half" : "min");
     },
-    [cancelEditing, startCreateFromNav, setSnapPosition],
+    [cancelEditing, startCreateFromNav, closeVisit],
   );
 
   // 統計画面の下部ナビから来たときは、指定された状態（一覧・追加）で開く。1 回だけ処理する
@@ -130,7 +135,7 @@ export function MapStateProvider({ children }: { children: ReactNode }) {
     const tab = readMobileTabParam(window.location.search);
     if (!tab) return;
     window.history.replaceState(null, "", removeMobileTabParam(window.location.href));
-    // エフェクト内の同期的な setState を避ける（useMapViewState の ?id= と同じ）
+    // エフェクト内の同期的な setState を避ける（useSelectedVisitUrl の ?id= と同じ）
     if (isMobile) queueMicrotask(() => handleSelectMobileTab(tab));
   }, [isMobile, handleSelectMobileTab]);
 
@@ -138,8 +143,9 @@ export function MapStateProvider({ children }: { children: ReactNode }) {
     () => ({
       hoveredId,
       selectedId,
-      activeMapTarget,
+      activeMapTarget: mapTarget,
       snapPosition,
+      returnSnap,
       enableClustering,
       showBadges,
       selectedVisit: selectedVisit ?? null,
@@ -147,8 +153,9 @@ export function MapStateProvider({ children }: { children: ReactNode }) {
     [
       hoveredId,
       selectedId,
-      activeMapTarget,
+      mapTarget,
       snapPosition,
+      returnSnap,
       enableClustering,
       showBadges,
       selectedVisit,
@@ -158,30 +165,28 @@ export function MapStateProvider({ children }: { children: ReactNode }) {
   const actionsValue = useMemo<MapStateActionsType>(
     () => ({
       setHoveredId,
-      setSelectedId,
       setSnapPosition,
       handleZoomChange,
       toggleClustering,
       handleSelectVisit,
-      handleDeselectVisit,
+      handleCloseDetail: closeVisit,
+      handleStartNewVisit,
       handleEditVisit,
       handleCancelEditing,
-      handleEditingFinished,
-      handleListSelectVisit,
+      handleEditingFinished: finishEdit,
       handleSelectMobileTab,
     }),
     [
       setHoveredId,
-      setSelectedId,
       setSnapPosition,
       handleZoomChange,
       toggleClustering,
       handleSelectVisit,
-      handleDeselectVisit,
+      closeVisit,
+      handleStartNewVisit,
       handleEditVisit,
       handleCancelEditing,
-      handleEditingFinished,
-      handleListSelectVisit,
+      finishEdit,
       handleSelectMobileTab,
     ],
   );
