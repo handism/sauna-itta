@@ -17,6 +17,7 @@ function VisitCompactItemComponent({
   const visitCount = getVisitCount(visit);
   const thumbSrc = sanitizeImageUrl(visit.image);
   const wishlist = isWishlist(visit);
+  const rating = getDisplayRating(visit);
 
   return (
     <div
@@ -40,14 +41,18 @@ function VisitCompactItemComponent({
                 */}
                 <span className="sauna-compact-title">{visit.name}</span>
                 {/*
-                  エリアと「何回・いつ行ったか」は別の行へ分け、地名を読む幅を確保する。
+                  デスクトップはエリアと「何回・いつ行ったか」を別の行へ分け、地名を読む幅を確保する。
+                  モバイルは 1 行にまとめて行を低くし、入るように「最終」と 1 回だけの「1回」を
+                  画面から省く（読み上げには残す）。
                   行きたい記録の状態は、行った記録の星と同じ右側の位置に出す。
                 */}
                 <span className="sauna-compact-meta">
                   {visit.area && <span className="sauna-compact-area">{visit.area}</span>}
                   {!wishlist && visit.date && (
                     <span className="sauna-compact-visits">
-                      {visitCount}回 · 最終 {formatShortDate(visit.date)}
+                      <span className={cx(visitCount === 1 && "sauna-compact-mobile-hidden")}>{visitCount}回 · </span>
+                      <span className="sauna-compact-mobile-hidden">最終 </span>
+                      {formatShortDate(visit.date)}
                     </span>
                   )}
                 </span>
@@ -64,7 +69,15 @@ function VisitCompactItemComponent({
               {wishlist ? (
                 <WishlistChip compact />
               ) : (
-                <RatingStars rating={getDisplayRating(visit)} className="sauna-compact-rating" size={12} />
+                rating > 0 && (
+                  <span className="sauna-compact-rating">
+                    <RatingStars rating={rating} size={12} />
+                    {/* モバイルは星 1 つと数字（地図のピンと同じ表記）にし、エリアと日付を 1 行に収める幅を空ける */}
+                    <span className="sauna-compact-rating-value" aria-hidden="true">
+                      {rating.toFixed(1)}
+                    </span>
+                  </span>
+                )
               )}
               <span className="sauna-compact-chevron" aria-hidden="true">
                 <ChevronRight size={16} />
