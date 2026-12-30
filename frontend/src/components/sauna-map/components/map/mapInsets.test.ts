@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Map as LeafletMap } from "leaflet";
-import { getVisibleCenterY, SHEET_HALF_VISIBLE_RATIO, SHEET_MIN_VISIBLE_PX } from "./mapInsets";
+import { getPopupPlacement, getVisibleCenterY, SHEET_HALF_VISIBLE_RATIO, SHEET_MIN_VISIBLE_PX } from "./mapInsets";
 
 const mapOf = (height: number) =>
   ({ getContainer: () => ({ getBoundingClientRect: () => ({ top: 0, height }) }) }) as unknown as LeafletMap;
@@ -49,5 +49,40 @@ describe("getVisibleCenterY", () => {
 
     expect(visible("min")).toBe(`${SHEET_MIN_VISIBLE_PX}px`);
     expect(visible("half")).toBe(`${SHEET_HALF_VISIBLE_RATIO * 100}vh`);
+  });
+});
+
+describe("getPopupPlacement", () => {
+  beforeEach(() => vi.stubGlobal("innerHeight", 840));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.innerHTML = "";
+  });
+
+  /** 上限いっぱいの吹き出しの上端（吹き出しの下端はピンの先端から 54px 上） */
+  const popupTop = ({ pinY, maxHeight }: { pinY: number; maxHeight: number }) => pinY - 54 - maxHeight;
+
+  it("上限の高さの吹き出しが操作ボタンの下に収まる位置までピンを下げること", () => {
+    setup("min", 64);
+    const placement = getPopupPlacement(mapOf(840));
+
+    expect(placement.maxHeight).toBe(420);
+    expect(popupTop(placement)).toBeGreaterThan(64);
+    // 最小のシートの上端は 840 - 56 - 54 = 730
+    expect(placement.pinY).toBeLessThan(730);
+  });
+
+  it("背の低い画面では吹き出しの上限を縮め、ピンもシートの上に残すこと", () => {
+    setup("min", 64);
+    const placement = getPopupPlacement(mapOf(667));
+
+    expect(placement.maxHeight).toBeLessThan(420);
+    expect(popupTop(placement)).toBeGreaterThan(64);
+    expect(placement.pinY).toBeLessThan(557);
+  });
+
+  it("中央に置いても収まる高い画面では、ピンを中央のままにすること", () => {
+    document.body.innerHTML = "";
+    expect(getPopupPlacement(mapOf(1200))).toEqual({ pinY: 600, maxHeight: 420 });
   });
 });

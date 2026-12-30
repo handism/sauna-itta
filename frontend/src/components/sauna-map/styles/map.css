@@ -364,8 +364,46 @@
   cursor: wait;
 }
 
+/*
+ * 高さの上限は MapController が開くたびに画面に合わせて渡す（吹き出し全体の高さなので、
+ * 枠と余白の 32px を引く）。はみ出す分は .popup-body の中でスクロールさせる。
+ */
 .popup-card {
-  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  max-height: calc(var(--popup-max-height, 420px) - 32px);
+}
+
+.popup-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: var(--glass-border) transparent;
+  /*
+   * 続きがあるときだけ下端に影を出す。影（scroll）は枠に固定され、上に重ねた面（local）は
+   * 内容と一緒に動くため、最後まで送ると面が影を隠す。スマホは操作するまでスクロールバーが出ない。
+   */
+  background:
+    linear-gradient(transparent, var(--glass-heavy) 60%) bottom / 100% 28px no-repeat local,
+    linear-gradient(transparent, color-mix(in srgb, var(--foreground) 24%, transparent)) bottom / 100% 12px no-repeat scroll;
+}
+
+/* 写真が無いときは施設名が右上の閉じるボタンと並ぶため、その分を空ける */
+.popup-body > .popup-title:first-child {
+  padding-right: 1.5rem;
+}
+
+/* 主役の「また行った」を 1 行目に、経路と編集を 2 行目に並べる */
+.popup-actions {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
 }
 
 .popup-title {
@@ -426,21 +464,22 @@
   color: var(--primary);
 }
 
-/* 経路リンクは RouteLink（.route-link と併用）。ポップアップでは幅いっぱいに広げる */
-.popup-link {
-  width: 100%;
-  margin-top: 0.75rem;
+/* 経路リンクは RouteLink（.route-link と併用）。余白は .popup-actions の gap に任せる */
+.popup-actions > .popup-link {
+  margin-top: 0;
+  padding-inline: 0.5rem;
   background: var(--glass);
   box-sizing: border-box;
+  white-space: nowrap;
 }
 
 /*
  * ポップアップで塗りにするのは「また行った」だけ（主役の操作を 1 つに絞る）。
  * 編集は枠線だけの補助の操作にする。
  */
-.popup-revisit-btn {
-  width: 100%;
-  margin-top: 0.5rem;
+.popup-actions > .popup-revisit-btn {
+  grid-column: 1 / -1;
+  margin-top: 0;
   min-height: 42px;
   font-size: var(--text-md);
 }
@@ -450,9 +489,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  margin-top: 0.5rem;
-  width: 100%;
-  padding: 0.62rem;
+  padding: 0.62rem 0.5rem;
   background: var(--overlay-subtle);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-sm);

@@ -87,6 +87,7 @@
 - `VisitMarkers` は選択中・編集中だけクラスタの外に置く。行きたいを含むクラスタは `isWishlistIcon()` で判定して緑の星（`.sauna-cluster-wishlist`）を付け、キャッシュキーにも含める。`areVisitMarkersPropsEqual` は記録を参照で比べる（`id`・座標だけだと編集が反映されない）。
 - クラスタは自前の `MarkerClusterGroup.tsx`（`leaflet.markercluster` 2 を `@react-leaflet/core` で包む）を使い、`react-leaflet-cluster` を戻さない（1.x のグローバル前提）。読み上げ名は `getClusterLabel()` を `clusterLabel` に渡す（既定は英語。`MarkerClusterGroup.test.tsx`）。
 - 選択時は `SELECT_ZOOM`（13）まで寄せる（拡大済みなら縮小しない）。モバイルは右上の操作ボタンとシートに挟まれた範囲の中央（`mapInsets.ts` の `getVisibleCenterY()`。シートは移動中なので実測せずスナップ位置のクラスから求める。高さは `mapInsets.test.ts` が CSS と照合）に置く。デスクトップはサイドバーが覆う幅の半分だけ中心をずらす（折りたたみ中・モバイル・半分以上覆う狭い画面は除く）。
+- **記録の吹き出し**: 選ぶとマーカーがクラスタの外へ作り直されて吹き出しも消えるため、`VisitMarkers` の `reopenPopupIdRef` で開き直す（`VisitMarkers.test.tsx`「1 回押すだけで」）。`autoPan` は使わず、`MapController` が `popupopen` で `getPopupPlacement()` の位置へ動かし、高さの上限を `--popup-max-height` で渡す。スクロールさせるのは `.popup-body` だけで、操作（`.popup-actions`）は常に見せる。
 - `SelectedLocationFocus` は選んだ場所が表示範囲外のときだけ `flyTo` する。
 - モバイルの場所選択中は `MobileLocationPickHint`（`SaunaMap.tsx`）が案内バーの下に `LocationSearchInput` を出し、`fillFormFromPlace()` → `handleLocationSelect()` で進める。フォーム値を購読するのでこの小さなコンポーネントに閉じ込める。`role="status"` は `.pin-hint-main` だけに付ける。
 - 一覧のリスト／カードの選択はデスクトップ（`sauna_itta_view_mode`）とモバイル（`sauna_itta_view_mode_mobile`）で別々に保存する。
