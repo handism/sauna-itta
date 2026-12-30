@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { MobileNavBar, type MobileNavBarProps } from "./MobileNavBar";
+import { MobileNavBar, StatsMobileNavBar, type MobileNavBarProps } from "./MobileNavBar";
 
 function renderNav(overrides: Partial<MobileNavBarProps> = {}) {
   const onSelectTab = vi.fn();
@@ -63,5 +63,29 @@ describe("MobileNavBar", () => {
     renderNav();
 
     expect(screen.getByRole("link", { name: /統計/ })).toHaveAttribute("href", "/stats");
+  });
+});
+
+describe("StatsMobileNavBar", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("地図画面と同じ並びで、それぞれの状態を開くリンクにすること", () => {
+    render(<StatsMobileNavBar />);
+
+    expect(screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["マップ", "/"],
+      ["一覧", "/?view=list"],
+      ["追加", "/?view=add"],
+      ["統計", "/stats"],
+    ]);
+  });
+
+  it("統計だけを現在地として公開すること", () => {
+    render(<StatsMobileNavBar />);
+
+    expect(screen.getByRole("link", { name: "統計" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "マップ" })).not.toHaveAttribute("aria-current");
   });
 });

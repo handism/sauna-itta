@@ -10,9 +10,11 @@ interface QuickFilterChipsProps {
   visits?: SaunaVisit[];
   activeFilterCount?: number;
   onClearFilters?: () => void;
-  resultCount?: number;
-  onOpenCategories?: () => void;
-  isCategoriesOpen?: boolean;
+  /**
+   * 有効な条件だけを出す（モバイル用）。何も絞り込んでいないときは行ごと無くし、シートの限られた
+   * 高さを記録に回す。検索語とステータスは、すぐ上の検索欄とタブで見えて外せるため並べない。
+   */
+  activeOnly?: boolean;
 }
 
 interface ChipItem {
@@ -100,8 +102,7 @@ export function QuickFilterChips({
   visits = [],
   activeFilterCount = 0,
   onClearFilters,
-  onOpenCategories,
-  isCategoriesOpen = false,
+  activeOnly = false,
 }: QuickFilterChipsProps) {
   const popularAreas = useMemo(() => getPopularAreas(visits, 1), [visits]);
   const popularTags = useMemo(() => getPopularTags(visits, 1), [visits]);
@@ -153,7 +154,14 @@ export function QuickFilterChips({
   ];
 
   const isFilterActive = activeFilterCount > 0;
-  const allChips = [...activeExtraChips, ...presetChips];
+  const allChips = activeOnly
+    ? [
+        ...activeExtraChips.filter(({ key }) => key !== "active-search" && key !== "active-status"),
+        ...presetChips.filter(({ isActive }) => isActive),
+      ]
+    : [...activeExtraChips, ...presetChips];
+
+  if (activeOnly && allChips.length === 0) return null;
 
   return (
     <div className="quick-filter-container">
@@ -161,7 +169,7 @@ export function QuickFilterChips({
        * 文字ではなく矢印だけで示す。右端のチップに「横にスワイプ」の文字が重なると、
        * 隠れたチップのアイコンと並んでそういう名前のチップがあるように読めた。
        */}
-      {allChips.length + (onOpenCategories ? 1 : 0) > 3 && (
+      {allChips.length > 3 && (
         <span className="quick-filter-scroll-hint" aria-hidden="true">
           <ChevronRight size={18} />
         </span>
@@ -177,18 +185,6 @@ export function QuickFilterChips({
             title="フィルターをクリア"
           >
             <X size={13} /> クリア {activeFilterCount > 0 && <span className="chip-badge">{activeFilterCount}</span>}
-          </button>
-        )}
-
-        {onOpenCategories && (
-          <button
-            type="button"
-            className="chip-btn"
-            onClick={onOpenCategories}
-            aria-expanded={isCategoriesOpen}
-            aria-controls={isCategoriesOpen ? "visit-filter-panel" : undefined}
-          >
-            <SlidersHorizontal size={13} aria-hidden="true" /> 地域・タグ
           </button>
         )}
 

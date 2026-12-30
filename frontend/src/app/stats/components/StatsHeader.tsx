@@ -37,7 +37,7 @@ export function StatsHeader({ showBackLink = true, theme, onToggleTheme }: Stats
           )}
           <Link href="/" className={styles.backLink}>
             <ArrowLeft size={16} />
-            <span className={styles.backLinkLabel}>マップに戻る</span>
+            マップに戻る
           </Link>
         </div>
       )}

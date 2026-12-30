@@ -11,6 +11,8 @@ export interface VisitFormState {
   status: VisitStatus;
   area: string;
   appendHistory: boolean;
+  /** 自動で補ったエリアと、その元にした場所。場所を選び直したときに補い直してよいかの判定に使う */
+  autoArea?: { area: string; lat: number; lng: number };
 }
 
 /**

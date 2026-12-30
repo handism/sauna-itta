@@ -22,6 +22,16 @@ describe("MobilePinHint", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it("選び直しのときは、やめても入力へ戻ることが分かる文言にする", () => {
+    const onCancel = vi.fn();
+    render(<MobilePinHint onCancel={onCancel} isRepicking />);
+
+    expect(screen.getByText("地図をタップして場所を変更")).toBeInTheDocument();
+    expect(screen.getByText("選ぶと記録の入力に戻ります")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "場所の変更をやめて入力に戻る" }));
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
   it("onCancel を省略したときはキャンセルボタンを出さない", () => {
     render(<MobilePinHint />);
     expect(screen.queryByRole("button", { name: "場所の選択をやめる" })).toBeNull();

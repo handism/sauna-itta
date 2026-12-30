@@ -633,6 +633,20 @@
   color: var(--accent-wishlist);
 }
 
+/* 場所の選択へ戻るボタン。主役の操作（保存）と競わないよう中立色の枠線にする */
+.location-change-btn {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  background: var(--overlay-subtle);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
 /* 場所が未選択のまま保存しようとしたとき。枠線を実線にして揺らし、ここを直すと示す */
 .location-status.is-attention {
   border-style: solid;
@@ -749,6 +763,7 @@
   .sauna-card-edit-btn,
   .sauna-card-deselect-btn,
   .history-delete-btn,
+  .location-change-btn,
   .visit-comment-toggle {
     min-height: 44px;
   }

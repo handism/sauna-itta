@@ -13,6 +13,7 @@
 - 絞り込み結果・フィルター・統計は `useVisitFiltersContext`。CRUD だけの画面はフィルターを購読しない。
 - **入力中のフォーム値は `EditorFormContext`（`useSaunaEditorForm`）**: `form` / `setForm` / `imageUploading` を EditorState へ戻さない。`useVisitForm` の `handleSubmit` は `formRef` から読み、`useEditorState` の操作関数は `useCallback` で安定させる（`SaunaMapContext.test.tsx`「フォーム入力で EditorState / EditorActions の参照が変わらないこと」）。
 - `/?tag=` は `useVisitFilters` の `getInitialFilters()` が `selectedTag` の初期値として読む（地図は `ssr: false` なので `window` 参照可）。
+- `/?view=list` / `/?view=add`（統計の下部ナビから。`utils/mobileTab.ts`）は `MapStateProvider` が1回だけ処理して URL から外す（残すと再読み込みで開き直す）。モバイルだけに効く。
 - `/?id=` の初期選択（`useMapViewState`）は `queueMicrotask` 内で `setSelectedId` / `setMapTargetOverride` を呼び（`react-hooks/set-state-in-effect` 対策）、モバイルはシートを `"min"` にする。
 - **編集の開始・終了とシート位置は `MapStateContext` 経由**: `handleEditVisit` / `handleCancelEditing` / `handleEditingFinished` を使い、`VisitForm` から `cancelEditing` を直接呼ばない。保存完了は `handleSubmit(e, handleEditingFinished)` の完了コールバックで伝える（戻すとモバイルでシートが `full` のまま残る）。
 - **セッション確認と初回読み込みは `useVisitSession`**（地図の `useSaunaVisits`・統計の `useStatsData` 共通）。localStorage の先読み（`useInitialVisits(seedFromStorage)`）は Repository の `dataSource` で決め、`DATA_SOURCE` を別に参照しない。
@@ -29,7 +30,7 @@
 - `VisitList` / `VisitForm` / `DesktopSidebar` / `ShareModal` は Context から集めて `*View` へ渡すだけのコンテナ。`Partial<...ViewProps>` で props を上書きする方式を復活させない。テストは `*View` を描画する。
 - PC（`DesktopSidebar`）とモバイル（`BottomSheet` / `MobileNavBar`）の責務を分ける。`MOBILE_BREAKPOINT = 768` は「768px 未満がモバイル」で、CSS は `max-width: 767px` / `min-width: 768px`。
 - ボトムシートの1段移動（タップ・↑↓・フリック）は `SNAP_ORDER` / `stepSnap()` に集約し、端では `onSnapChange` を呼ばない。選択中の施設があれば、シート上部のバッジからワンタップで最小化できる。
-- 有効な絞り込み条件は `QuickFilterChips` に並べ、個別に解除できるようにする。クイックフィルターは満足度4以上と最頻の地域・タグを各1件だけ出し、「地域・タグ」の詳細フィルターで全地域・全タグを名前付きの select から選べる。候補に無い選択済みの値も消さない。表示エリアの絞り込みはチェックボックス（`.bounds-toggle`）にする。
+- 有効な絞り込み条件は `QuickFilterChips` に並べ、個別に解除できるようにする。デスクトップのクイックフィルターは満足度4以上と最頻の地域・タグを各1件だけ出す。モバイルは `activeOnly` で有効な条件だけにし、無ければ行ごと出さない（検索語とステータスはすぐ上で見えるので並べない）。詳細フィルターの入口は `FilterToggleButton` だけにし、全地域・全タグを名前付きの select から選べる。候補に無い選択済みの値も消さない。表示エリアの絞り込みはチェックボックス（`.bounds-toggle`）にする。
 - `components/common/` は1ファイル1コンポーネントで、利用側は個別ファイルから import する（`common/index.ts` は地図専用モジュールも再エクスポートするため一覧・フォームから経由しない）。
 - `VisitCompactItem` / `VisitCardItem` は `components/list/visitItem.ts` の `VisitItemProps` / `areVisitItemPropsEqual` を共有する。
 - テーマは `hooks/useTheme.ts` の1本。静的プリレンダリングされる統計ページは `useTheme({ deferred: true })` で始め、クライアント初期化と同時に `syncFromStorage()` を呼ぶ（ちらつき防止）。
@@ -64,6 +65,7 @@
 - 日付は `formatDisplayDate()`（カード・ポップアップ・削除確認）／`formatShortDate()`（コンパクト行・履歴一覧・シェア画面）を通し、`<time dateTime={保存値}>` で包む。
 - **行きたい記録**: 日付を出さない（`VisitMetaInfo` に `isWishlist` を渡す。シェア画面も同じ）。評価は `getDisplayRating()` を通して 0 にする（保存値は変えない）。満足度の絞り込み（`minRating`）と満足度順も `getDisplayRating()` を使う。タグは `getDisplayTags()` で「行きたい」を外す（文言の出所は `WISHLIST_LABEL`）。
 - `RatingStars` の `showUnrated` は行った記録のカード・ポップアップだけに付ける（行きたい・コンパクト行には付けない）。
+- 日付を使う並び替えは `useVisitFilters` の `compareByVisitDate()` を通し、行きたい記録を行った記録の後ろへまとめる（日付を画面に出さないため）。
 - 一覧のタグを押したら `filters.selectedTag` を設定する（`search` に入れない）。
 - コンパクト行: 1行目は施設名だけ（最大2行。星は12px）、エリアと「N回 · 最終 日付」は2行目の `.sauna-compact-meta`（省略するのはエリアだけ）。右列 `.sauna-compact-side-info` は行ったなら星、行きたいなら `WishlistChip compact`、右端に開閉の `.sauna-compact-chevron`。
 - 一覧カードの `.sauna-card-footer-actions`（経路・また行った）は `isSelected` のときだけ描画。エリアと満足度は `.sauna-card-summary` の1行にまとめる。
@@ -78,7 +80,8 @@
 - 満足度は `role="radiogroup"` + `role="radio"`（`aria-checked` は選んだ星だけ）で、矢印キーで上下し、選択中の星をもう一度押すと 0 に戻す。
 - **入力不足の保存ボタンは押せる状態で案内**: 場所・サウナ名が足りないとき（`getSubmitFixTarget()`）は `aria-disabled` にし、押されたら足りない箇所へ案内する（場所は先頭へ戻して `.location-status.is-attention`、サウナ名はフォーカス）。`disabled` は保存中・画像処理中だけ。場所の未選択の理由は `hideBlockedReason` で `.sr-only` にする。
 - 「また行った」（`common/RevisitButton.tsx`）は `onEdit(visit, { revisit: true })` で開き、`toRevisitFormState()` で今日・空の感想と評価・追加の状態にする。地図ポップアップで塗りのボタンはこれだけ。
-- `useAreaFromLocation` は新規登録中かつエリアが空のときだけ、場所の選択から `AREA_LOOKUP_DELAY_MS` 待って `reverseGeocodeArea()` で補う（最後の1回だけ送る、入力し始めたら取り消す）。接続先は `NEXT_PUBLIC_GEOCODING_ENDPOINT` の `/search` を `/reverse` にしたもので、`/search` で終わらなければ行わない。
+- **場所の選び直し**: モバイルのフォームは地図が隠れるので、`.location-status` の「場所を変更」→ `startRepick()` で入力を残したまま場所選択へ戻す。やめたら `cancelRepick()` で元の場所のままフォームへ戻す（`handleCancelEditing` を呼ぶと入力が消える）。下部ナビの「追加」は `startCreateFromNav()` を通す（入力中は選び直し、それ以外は今日の日付の新しいフォーム）。
+- `useAreaFromLocation` は新規登録中かつ `canAutoFillArea()` のとき（エリアが空か、自動で補ったまま別の場所を選び直した）だけ、場所の選択から `AREA_LOOKUP_DELAY_MS` 待って `reverseGeocodeArea()` で補う（最後の1回だけ送る、入力し始めたら取り消す）。接続先は `NEXT_PUBLIC_GEOCODING_ENDPOINT` の `/search` を `/reverse` にしたもので、`/search` で終わらなければ行わない。
 - タグ候補は `getTagSuggestions()`（よく使うタグ → `PRESET_TAGS`、`TAG_SUGGESTION_LIMIT` 件、「行きたい」除外）を `VisitForm` が計算して渡す。
 - **地点検索（公共 Nominatim の利用方針）**: `LocationSearchInput` は検索ボタンか Enter でだけ `searchLocation()` を呼ぶ（デバウンス検索にしない）。1秒のクールダウンと同一語句のキャッシュを維持し、`User-Agent` は付けない（禁止ヘッダ）。`AbortError` だけ空配列にし、他の失敗は再送出する。応答は `NominatimRawResultSchema` で検証し、座標が不正な結果を除く。
 

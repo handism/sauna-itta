@@ -2,8 +2,37 @@ import Link from "next/link";
 import { Map, List, Plus, BarChart3 } from "lucide-react";
 import type { SheetSnapPosition, MobileTab } from "../types";
 import { cx } from "../utils/classNames";
+import { getMobileTabHref } from "../utils/mobileTab";
 
 export type { MobileTab };
+
+/** 地図画面と統計画面のナビで共通の中身 */
+const NAV_CONTENT = {
+  map: (
+    <>
+      <span className="mobile-nav-icon"><Map size={19} /></span>
+      <span className="mobile-nav-label">マップ</span>
+    </>
+  ),
+  list: (
+    <>
+      <span className="mobile-nav-icon"><List size={19} /></span>
+      <span className="mobile-nav-label">一覧</span>
+    </>
+  ),
+  add: (
+    <>
+      <span className="mobile-nav-icon mobile-nav-icon--add"><Plus size={22} /></span>
+      <span className="mobile-nav-label">追加</span>
+    </>
+  ),
+  stats: (
+    <>
+      <span className="mobile-nav-icon"><BarChart3 size={19} /></span>
+      <span className="mobile-nav-label">統計</span>
+    </>
+  ),
+};
 
 export interface MobileNavBarProps {
   onSelectTab: (tab: MobileTab) => void;
@@ -32,8 +61,7 @@ export function MobileNavBar({
         aria-current={isMapActive ? "true" : undefined}
         onClick={() => onSelectTab("map")}
       >
-        <span className="mobile-nav-icon"><Map size={19} /></span>
-        <span className="mobile-nav-label">マップ</span>
+        {NAV_CONTENT.map}
       </button>
 
       <button
@@ -42,8 +70,7 @@ export function MobileNavBar({
         aria-current={isListActive ? "true" : undefined}
         onClick={() => onSelectTab("list")}
       >
-        <span className="mobile-nav-icon"><List size={19} /></span>
-        <span className="mobile-nav-label">一覧</span>
+        {NAV_CONTENT.list}
       </button>
 
       <button
@@ -53,8 +80,7 @@ export function MobileNavBar({
         onClick={() => onSelectTab("add")}
         aria-label="サウナ追加"
       >
-        <span className="mobile-nav-icon mobile-nav-icon--add"><Plus size={22} /></span>
-        <span className="mobile-nav-label">追加</span>
+        {NAV_CONTENT.add}
       </button>
 
       <Link
@@ -62,8 +88,34 @@ export function MobileNavBar({
         prefetch={false}
         className="mobile-nav-item"
       >
-        <span className="mobile-nav-icon"><BarChart3 size={19} /></span>
-        <span className="mobile-nav-label">統計</span>
+        {NAV_CONTENT.stats}
+      </Link>
+    </nav>
+  );
+}
+
+/**
+ * 統計画面の下部ナビ。地図画面と同じ見た目・並びにし、一覧・追加は地図画面を
+ * その状態で開くリンクにする（受け取るのは MapStateProvider）。
+ */
+export function StatsMobileNavBar() {
+  return (
+    <nav className="mobile-nav-bar" aria-label="モバイルナビゲーション">
+      <Link href="/" className="mobile-nav-item">
+        {NAV_CONTENT.map}
+      </Link>
+      <Link href={getMobileTabHref("list")} className="mobile-nav-item">
+        {NAV_CONTENT.list}
+      </Link>
+      <Link
+        href={getMobileTabHref("add")}
+        className="mobile-nav-item mobile-nav-item--add"
+        aria-label="サウナ追加"
+      >
+        {NAV_CONTENT.add}
+      </Link>
+      <Link href="/stats" prefetch={false} className="mobile-nav-item is-active" aria-current="page">
+        {NAV_CONTENT.stats}
       </Link>
     </nav>
   );

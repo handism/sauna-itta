@@ -51,7 +51,7 @@ export interface VisitListViewProps {
   onDeselectVisit: () => void;
   hoveredId: string | null;
   onHoverVisit: (id: string | null) => void;
-  /** 表示形式をモバイル用に覚えるか（省略時はデスクトップ） */
+  /** 表示形式の記憶と一覧上部の操作部をモバイル用にするか（省略時はデスクトップ） */
   isMobile?: boolean;
 }
 
@@ -112,6 +112,7 @@ export function VisitListView({
         visits={visits}
         activeFilterCount={activeFilterCount}
         onClearFilters={onClearFilters}
+        isMobile={isMobile}
       />
 
       {filteredVisits.length === 0 ? (

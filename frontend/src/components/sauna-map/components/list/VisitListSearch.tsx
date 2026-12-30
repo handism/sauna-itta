@@ -15,6 +15,7 @@ interface VisitListSearchProps {
   activeFilterCount?: number;
   onClearFilters?: () => void;
   onToggleFilterPanel?: () => void;
+  isMobile?: boolean;
 }
 
 function VisitListSearchComponent({
@@ -24,6 +25,7 @@ function VisitListSearchComponent({
   activeFilterCount = 0,
   onClearFilters,
   onToggleFilterPanel,
+  isMobile = false,
 }: VisitListSearchProps) {
   const ui = useSaunaUI();
 
@@ -78,10 +80,9 @@ function VisitListSearchComponent({
           filters={filters}
           setFilters={setFilters}
           visits={visits}
-          onOpenCategories={toggleFilterPanel}
-          isCategoriesOpen={isFilterPanelOpen}
           activeFilterCount={activeFilterCount}
           onClearFilters={onClearFilters}
+          activeOnly={isMobile}
         />
       </div>
     </>

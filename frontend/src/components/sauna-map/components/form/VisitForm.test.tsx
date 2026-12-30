@@ -241,8 +241,17 @@ describe("VisitFormView", () => {
     expect(document.querySelector(".location-status")).toHaveClass("is-selected");
     expect(document.querySelector(".location-status")).toHaveTextContent("地図をクリックで変更");
 
-    rerender(<VisitFormView {...defaultProps} editingId={null} isMobile />);
-    expect(document.querySelector(".location-status")).toHaveTextContent("地図をタップで変更");
+  });
+
+  it("モバイルの新規登録では地図の操作を案内せず、場所を変更するボタンを出すこと", () => {
+    const onChangeLocation = vi.fn();
+    render(<VisitFormView {...defaultProps} editingId={null} onChangeLocation={onChangeLocation} />);
+
+    expect(screen.getByText("場所を選択しました")).toHaveAttribute("role", "status");
+    expect(document.querySelector(".location-status")).not.toHaveTextContent("地図を");
+
+    fireEvent.click(screen.getByRole("button", { name: "場所を変更" }));
+    expect(onChangeLocation).toHaveBeenCalledOnce();
   });
 
   it("開いたとき・編集対象が変わったときにスクロール位置を先頭へ戻すこと", () => {

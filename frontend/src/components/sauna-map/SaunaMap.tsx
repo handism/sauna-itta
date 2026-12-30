@@ -37,7 +37,10 @@ import { cx } from "./utils/classNames";
  * 入力中のフォーム値を購読するため、画面全体の親（SaunaMapContent）から切り離している。
  */
 function MobileLocationPickHint({ onCancel }: { onCancel: () => void }) {
-  const { handleLocationSelect } = useSaunaEditorActions();
+  const { selectedLocation } = useSaunaEditorState();
+  const { handleLocationSelect, cancelRepick } = useSaunaEditorActions();
+  // 場所を選んだ後にここへ来るのは、フォームの「場所を変更」からだけ
+  const isRepicking = selectedLocation !== null;
   const { setForm } = useSaunaEditorForm();
 
   const handleSelectSearchResult = (result: GeocodingResult) => {
@@ -45,7 +48,13 @@ function MobileLocationPickHint({ onCancel }: { onCancel: () => void }) {
     handleLocationSelect(result.lat, result.lng);
   };
 
-  return <MobilePinHint onCancel={onCancel} onSelectSearchResult={handleSelectSearchResult} />;
+  return (
+    <MobilePinHint
+      onCancel={isRepicking ? cancelRepick : onCancel}
+      onSelectSearchResult={handleSelectSearchResult}
+      isRepicking={isRepicking}
+    />
+  );
 }
 
 function SaunaMapContent() {

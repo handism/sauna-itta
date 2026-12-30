@@ -27,6 +27,7 @@ import {
 import { getTagSuggestions, PRESET_TAGS } from "../../utils/visitStats";
 import { GeocodingResult } from "../../utils/geocoding";
 import {
+  canAutoFillArea,
   fillFormFromPlace,
   getSubmitBlockedReason,
   getSubmitFixTarget,
@@ -54,7 +55,8 @@ export interface VisitFormViewProps {
   saving?: boolean;
   /** タグ欄の候補。省略時はプリセットだけを出す */
   suggestedTags?: readonly string[];
-  isMobile?: boolean;
+  /** 地図での場所の選び直し（モバイル用）。省略時は地図のクリックを案内する */
+  onChangeLocation?: () => void;
 }
 
 export function VisitFormView({
@@ -74,7 +76,7 @@ export function VisitFormView({
   imageUploading,
   saving = false,
   suggestedTags = PRESET_TAGS,
-  isMobile = false,
+  onChangeLocation,
 }: VisitFormViewProps) {
   const historyCount = editingId ? Math.max(1, historyEntries.length) : 0;
   const formRef = useRef<HTMLFormElement>(null);
@@ -131,7 +133,7 @@ export function VisitFormView({
         editingId={editingId}
         selectedLocation={selectedLocation}
         attentionKey={locationAttention}
-        isMobile={isMobile}
+        onChangeLocation={onChangeLocation}
       />
 
       {/*
@@ -249,6 +251,7 @@ export function VisitForm() {
     handleDelete,
     handleDeleteHistoryEntry,
     handleLocationSelect,
+    startRepick,
   } = useSaunaEditorActions();
   // 入力値は専用 Context から。ここだけが 1 文字ごとの更新を購読する
   const { form, setForm, imageUploading, saving } = useSaunaEditorForm();
@@ -263,7 +266,7 @@ export function VisitForm() {
   const { visits } = useVisitsData();
   const suggestedTags = useMemo(() => getTagSuggestions(visits), [visits]);
   const { isMobile } = useSaunaViewport();
-  useAreaFromLocation(selectedLocation, !editingId && form.area.trim() === "", setForm);
+  useAreaFromLocation(selectedLocation, !editingId && canAutoFillArea(form, selectedLocation), setForm);
 
   return (
     <VisitFormView
@@ -283,7 +286,7 @@ export function VisitForm() {
       imageUploading={imageUploading}
       saving={saving}
       suggestedTags={suggestedTags}
-      isMobile={isMobile}
+      onChangeLocation={isMobile ? startRepick : undefined}
     />
   );
 }

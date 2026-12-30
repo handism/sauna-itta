@@ -204,18 +204,59 @@ describe("QuickFilterChips", () => {
     expect(onClearFilters).toHaveBeenCalledOnce();
   });
 
-  it("少数の候補から地域・タグを開き、展開状態を伝える", () => {
-    const onOpenCategories = vi.fn();
-    const { rerender } = render(<QuickFilterChips filters={filters} setFilters={vi.fn()} visits={visits}
-      onOpenCategories={onOpenCategories} />);
-    const button = screen.getByRole("button", { name: "地域・タグ" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("button", { name: "水風呂" })).not.toBeInTheDocument();
-    fireEvent.click(button);
-    expect(onOpenCategories).toHaveBeenCalledOnce();
-    rerender(<QuickFilterChips filters={filters} setFilters={vi.fn()} visits={visits}
-      onOpenCategories={onOpenCategories} isCategoriesOpen />);
-    expect(screen.getByRole("button", { name: "地域・タグ" })).toHaveAttribute("aria-expanded", "true");
+  it("詳細フィルターを開くボタンは並べないこと（入口は FilterToggleButton だけ）", () => {
+    render(<QuickFilterChips filters={filters} setFilters={vi.fn()} visits={visits} />);
+
+    expect(screen.queryByRole("button", { name: "地域・タグ" })).not.toBeInTheDocument();
+  });
+
+  describe("activeOnly（モバイル）", () => {
+    it("絞り込んでいなければ行ごと出さないこと", () => {
+      const { container } = render(
+        <QuickFilterChips filters={filters} setFilters={vi.fn()} visits={prefectureVisits} activeOnly />,
+      );
+
+      expect(container).toBeEmptyDOMElement();
+    });
+
+    it("検索欄とタブで見えている検索語・ステータスだけなら出さないこと", () => {
+      const { container } = render(
+        <QuickFilterChips
+          filters={{ ...filters, search: "東京", status: "visited" }}
+          setFilters={vi.fn()}
+          visits={prefectureVisits}
+          activeFilterCount={2}
+          onClearFilters={vi.fn()}
+          activeOnly
+        />,
+      );
+
+      expect(container).toBeEmptyDOMElement();
+    });
+
+    it("有効な条件だけを並べ、個別に外せること", () => {
+      const setFilters = vi.fn();
+      const applied: VisitFilters = { ...filters, minRating: 4, selectedArea: "北海道" };
+      render(
+        <QuickFilterChips
+          filters={applied}
+          setFilters={setFilters}
+          visits={prefectureVisits}
+          activeFilterCount={2}
+          onClearFilters={vi.fn()}
+          activeOnly
+        />,
+      );
+
+      expect(screen.getAllByRole("button").map((button) => button.textContent?.trim())).toEqual([
+        "クリア 2",
+        "エリア: 北海道",
+        "4.0以上",
+      ]);
+
+      fireEvent.click(screen.getByRole("button", { name: "4.0以上" }));
+      expect(applyLastSetFilters(setFilters, applied).minRating).toBe(0);
+    });
   });
 
   it("候補が少なければスワイプヒントを出さない", () => {

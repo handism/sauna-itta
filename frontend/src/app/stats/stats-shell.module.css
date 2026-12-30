@@ -151,7 +151,8 @@
 /* モバイル境界は地図画面（JS の 768px 未満）と揃える */
 @media (max-width: 767px) {
   .main {
-    padding: 1.25rem 1rem 3.5rem;
+    /* 下端は固定の下部ナビ（bottom-sheet.css の .mobile-nav-bar）に隠れない分を空ける */
+    padding: 1.25rem 1rem calc(56px + env(safe-area-inset-bottom, 0px) + 1.5rem);
   }
 
   .description {
@@ -190,22 +191,10 @@
   }
 
   /*
-   * モバイルでは「マップに戻る」をアイコンだけにし、見出しが 1 行に収まる幅を残す
-   * （文字付きだと 390px 幅で見出しが「統計ダッシュボー／ド」と折り返した）。
-   * 文言は読み上げ用に残すため display: none ではなく見た目だけ隠す。
+   * モバイルは下部ナビの「マップ」から戻れるので、ヘッダーの「マップに戻る」は出さない。
+   * 空状態の操作（.emptyState 内）は残すため、ヘッダー内に限る。
    */
-  /* 空状態の操作（文言のみ）は文字付きのまま残すため、ヘッダー内に限る */
   .headerActions .backLink {
-    width: 44px;
-    padding: 0;
-  }
-
-  .backLinkLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    display: none;
   }
 }

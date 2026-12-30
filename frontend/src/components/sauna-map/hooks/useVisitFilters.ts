@@ -4,6 +4,7 @@ import {
   getDisplayRating,
   getVisitCount,
   getVisitStatus,
+  isWishlist,
   isInBounds,
   createSearchRegex,
   matchesSearchKeyword,
@@ -20,6 +21,16 @@ const DEFAULT_FILTERS: VisitFilters = {
   filterByBounds: false,
   mapBounds: null,
 };
+
+/**
+ * 日付での並び替え。行きたい記録は日付を画面に出さないため、日付順に混ぜると並びの理由が
+ * 読み取れない。どちらの向きでも行った記録の後ろへまとめる。
+ */
+function compareByVisitDate(a: SaunaVisit, b: SaunaVisit, direction: "asc" | "desc" = "desc"): number {
+  const wishlistOrder = Number(isWishlist(a)) - Number(isWishlist(b));
+  if (wishlistOrder !== 0) return wishlistOrder;
+  return direction === "asc" ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date);
+}
 
 /**
  * 統計ページのタグから遷移してきた場合 (?tag=...) は、その絞り込みを適用した状態で開く。
@@ -72,19 +83,19 @@ export function useVisitFilters(visits: SaunaVisit[]) {
     return result.toSorted((a, b) => {
       switch (filters.sort) {
         case "oldest":
-          return a.date.localeCompare(b.date);
+          return compareByVisitDate(a, b, "asc");
         case "ratingDesc":
-          return getDisplayRating(b) - getDisplayRating(a) || b.date.localeCompare(a.date);
+          return getDisplayRating(b) - getDisplayRating(a) || compareByVisitDate(a, b);
         case "ratingAsc":
-          return getDisplayRating(a) - getDisplayRating(b) || b.date.localeCompare(a.date);
+          return getDisplayRating(a) - getDisplayRating(b) || compareByVisitDate(a, b);
         case "visitCountDesc":
           // history.length と visitCount の両方を考慮する必要があるため getVisitCount() を使う
-          return getVisitCount(b) - getVisitCount(a) || b.date.localeCompare(a.date);
+          return getVisitCount(b) - getVisitCount(a) || compareByVisitDate(a, b);
         case "nameAsc":
           return a.name.localeCompare(b.name, "ja");
         case "recent":
         default:
-          return b.date.localeCompare(a.date);
+          return compareByVisitDate(a, b);
       }
     });
   }, [visits, filters]);

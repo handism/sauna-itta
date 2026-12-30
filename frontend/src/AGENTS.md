@@ -30,8 +30,8 @@
 - 新規登録のフォーム下端は `:has(> .form-actions-secondary--single)` で保存とキャンセルを1行に並べる。
 - ボトムシートの選択中の施設名は「地図を見る」の手前で省略する（ボタンを絶対配置に戻すと長い名前に重なる）。
 - ボトムシートの「N件表示中」（`.bottom-sheet-summary-badge`）は `min` のときだけ出す。
-- `MobileNavBar` はマップ・一覧・追加・統計の4項目だけ（詳細フィルターは `FilterToggleButton`）。`.mobile-nav-item--add` は常に不透明。
-- 統計の `StatsHeader` はモバイルで「マップに戻る」をアイコンだけにし（`.backLinkLabel` は読み上げに残す）、`h1` に `word-break: keep-all` と `text-wrap: balance`。TOP 5 の「地図で見る」も同様（`.mapJumpLabel`）。
+- 下部ナビはマップ・一覧・追加・統計の4項目だけ（詳細フィルターは `FilterToggleButton`）。統計画面は同じファイルの `StatsMobileNavBar` を使い、中身は `NAV_CONTENT` を共有する。`.mobile-nav-item--add` は常に不透明。
+- 統計の `StatsHeader` はモバイルで「マップに戻る」を出さず（下部ナビの「マップ」と重なる）、`.main` の下端に下部ナビ分の余白を取る。`h1` に `word-break: keep-all` と `text-wrap: balance`。TOP 5 の「地図で見る」はモバイルでアイコンだけにし、文言は読み上げに残す（`.mapJumpLabel`）。
 - `.glassCard` は情報表示用で hover の浮上を付けない（対話要素だけに反応を付ける）。
 
 ## 3. 見た目の決めごと
