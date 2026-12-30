@@ -1,14 +1,11 @@
-import { memo, useCallback, useMemo, useRef } from "react";
-import { Marker, Popup } from "react-leaflet";
+import { memo, useCallback, useMemo } from "react";
+import { Marker } from "react-leaflet";
 import MarkerClusterGroup from "./MarkerClusterGroup";
 import L from "leaflet";
-import { EditVisitHandler, SaunaVisit } from "../../types";
+import { SaunaVisit } from "../../types";
 import { getDisplayRating, getVisitCount, isWishlist } from "../../utils";
 import { getSaunaIcon, isWishlistIcon } from "../common/markerIcon";
 import { flameIconSvg, starIconSvg } from "../common/iconSvg";
-import { SaunaMarkerPopup } from "./SaunaMarkerPopup";
-import { VISIT_POPUP_CLASS } from "./MapController";
-import { useImageLightbox } from "../../hooks/useImageLightbox";
 
 interface VisitMarkersProps {
   visits: SaunaVisit[];
@@ -17,7 +14,6 @@ interface VisitMarkersProps {
   hoveredId?: string | null;
   showBadges?: boolean;
   enableClustering?: boolean;
-  onEdit: EditVisitHandler;
   onSelectVisit?: (visit: SaunaVisit) => void;
 }
 
@@ -78,27 +74,20 @@ function VisitMarkersComponent({
   hoveredId,
   showBadges = false,
   enableClustering = true,
-  onEdit,
   onSelectVisit,
 }: VisitMarkersProps) {
-  const { openImage } = useImageLightbox();
-  /*
-   * 選んだピンはクラスタの外へ移すため、マーカーが作り直されて開いたばかりの吹き出しも消える。
-   * タップしたピンを控えておき、作り直されたマーカーが地図に載ったときに開き直す
-   * （一覧から選んだときは控えないので、これまでどおり開かない）。
-   */
-  const reopenPopupIdRef = useRef<string | null>(null);
-
   const renderMarker = useCallback(
     (visit: SaunaVisit) => {
       const visitCount = getVisitCount(visit);
       const isHovered = visit.id === hoveredId;
       const isSelected = visit.id === selectedId;
       const wishlist = isWishlist(visit);
+      const label = wishlist ? `${visit.name}（行きたい）` : visit.name;
 
       return (
         <Marker
-          key={visit.id}
+          // title と読み上げ名は作成時にしか渡せないため、変わったら作り直す
+          key={`${visit.id}:${label}`}
           position={[visit.lat, visit.lng]}
           zIndexOffset={
             isSelected ? 1000 : isHovered ? 500 : wishlist ? 100 : undefined
@@ -111,31 +100,24 @@ function VisitMarkersComponent({
             visitCount,
             showBadges,
           })}
+          title={visit.name}
           eventHandlers={{
-            click: () => {
-              // クラスタリングが無効なとき・選択済みのときは作り直されず、吹き出しはそのまま残る
-              reopenPopupIdRef.current = enableClustering && !isSelected ? visit.id : null;
+            click: () => onSelectVisit?.(visit),
+            // Leaflet のマーカーは role="button" の div で、Enter・スペースでは click が起きない
+            keydown: ({ originalEvent }: L.LeafletKeyboardEvent) => {
+              if (originalEvent.key !== "Enter" && originalEvent.key !== " ") return;
+              originalEvent.preventDefault();
               onSelectVisit?.(visit);
             },
+            // 中身の「4.0」「3回」のピルが名前にならないよう、施設名を明示する
             add: (e) => {
-              if (!isSelected || reopenPopupIdRef.current !== visit.id) return;
-              reopenPopupIdRef.current = null;
-              (e.target as L.Marker).openPopup();
+              (e.target as L.Marker).getElement()?.setAttribute("aria-label", label);
             },
           }}
-        >
-          <Popup autoPan={false} className={VISIT_POPUP_CLASS}>
-            <SaunaMarkerPopup
-              visit={visit}
-              isWishlist={wishlist}
-              onEdit={onEdit}
-              onOpenImage={openImage}
-            />
-          </Popup>
-        </Marker>
+        />
       );
     },
-    [editingId, enableClustering, hoveredId, onEdit, onSelectVisit, openImage, selectedId, showBadges],
+    [editingId, hoveredId, onSelectVisit, selectedId, showBadges],
   );
 
   const { priorityVisits, normalVisits } = useMemo(() => {
@@ -178,7 +160,7 @@ function VisitMarkersComponent({
 
 /**
  * 記録は不変更新されるため、要素の参照で比べる。id と座標だけで比べると、
- * 場所を変えずにステータス・評価・コメント等を編集したときにピンとポップアップが古いまま残る。
+ * 場所を変えずにステータスや評価を編集したときに、ピンが古いまま残る。
  */
 const areVisitsEqual = (a: SaunaVisit[], b: SaunaVisit[]) => {
   if (a === b) return true;
@@ -195,7 +177,6 @@ export const areVisitMarkersPropsEqual = (prev: VisitMarkersProps, next: VisitMa
   if (prev.hoveredId !== next.hoveredId) return false;
   if (prev.showBadges !== next.showBadges) return false;
   if (prev.enableClustering !== next.enableClustering) return false;
-  if (prev.onEdit !== next.onEdit) return false;
   if (prev.onSelectVisit !== next.onSelectVisit) return false;
   if (!areVisitsEqual(prev.visits, next.visits)) return false;
   return true;

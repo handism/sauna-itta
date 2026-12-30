@@ -64,6 +64,8 @@ export interface EditorActionsContextType {
   handleDeleteHistoryEntry: (index: number) => Promise<void>;
   cancelEditing: (completed?: boolean) => void;
   toggleSidebar: () => void;
+  /** 折りたたんだサイドバーを開く（開いていれば何もしない） */
+  expandSidebar: () => void;
   /**
    * モバイルの下部ナビの「追加」。登録の入力中なら入力を残して場所の選び直しへ、
    * それ以外は新しいフォームで場所の選択へ進む。
@@ -94,6 +96,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     cancelRepick,
     cancelEdit,
     toggleSidebar,
+    expandSidebar,
   } = useEditorState(isMobile);
 
   const { mode, editingId, selectedLocation, isSidebarExpanded } = editorState;
@@ -224,6 +227,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       handleDeleteHistoryEntry,
       cancelEditing,
       toggleSidebar,
+      expandSidebar,
       startCreateFromNav,
     }),
     [
@@ -241,6 +245,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       handleDeleteHistoryEntry,
       cancelEditing,
       toggleSidebar,
+      expandSidebar,
       startCreateFromNav,
     ],
   );

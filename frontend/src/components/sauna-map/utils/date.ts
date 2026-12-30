@@ -80,7 +80,7 @@ export function isValidDateString(date: string): boolean {
 
 /**
  * 画面に出す日付（例: 2026年10月4日（日））。保存値の YYYY-MM-DD を
- * そのまま出すと内部の形式が見えるため、カード・ポップアップ・シェア画面はここを通す。
+ * そのまま出すと内部の形式が見えるため、カード・シェア画面はここを通す。
  * 解釈できない値は手がかりを残すため元の文字列のまま返す。
  */
 export function formatDisplayDate(date: string): string {

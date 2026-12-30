@@ -26,7 +26,8 @@ const mocks = vi.hoisted(() => ({
     user: null as { email: string } | null,
   },
   editorState: { isSidebarExpanded: true, isAdding: false },
-  editorActions: { toggleSidebar: vi.fn(), startNewVisit: vi.fn() },
+  editorActions: { toggleSidebar: vi.fn() },
+  mapActions: { handleStartNewVisit: vi.fn() },
 }));
 
 vi.mock("../context", () => ({
@@ -35,6 +36,7 @@ vi.mock("../context", () => ({
   useVisitsStatus: () => mocks.status,
   useSaunaEditorState: () => mocks.editorState,
   useSaunaEditorActions: () => mocks.editorActions,
+  useSaunaMapActions: () => mocks.mapActions,
 }));
 
 import { DesktopSidebar } from "./DesktopSidebar";
@@ -65,7 +67,18 @@ describe("DesktopSidebar（コンテナ）", () => {
     expect(mocks.editorActions.toggleSidebar).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "記録する（新規ピンを立てる）" }));
-    expect(mocks.editorActions.startNewVisit).toHaveBeenCalledTimes(1);
+    expect(mocks.mapActions.handleStartNewVisit).toHaveBeenCalledTimes(1);
+  });
+
+  it("詳細を開いている間、下の一覧だけを inert にする", () => {
+    render(
+      <DesktopSidebar detail={<p>施設の詳細</p>}>
+        <p>一覧</p>
+      </DesktopSidebar>,
+    );
+
+    expect(screen.getByText("一覧").closest("[inert]")).not.toBeNull();
+    expect(screen.getByText("施設の詳細").closest("[inert]")).toBeNull();
   });
 
   it("メニューのエクスポート・インポートを記録の操作とファイル選択へつなぐ", () => {

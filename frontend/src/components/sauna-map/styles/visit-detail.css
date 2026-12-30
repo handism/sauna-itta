@@ -1,0 +1,284 @@
+/* 施設の詳細（デスクトップはサイドバー、モバイルはボトムシートの本文に重ねる） */
+
+/* 一覧・フォームの本文と、その上に重ねる詳細の入れ物 */
+.panel-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 一覧の固定した検索欄は z-index を持つため、本文の中に閉じ込めて詳細より上に出ないようにする */
+.panel-body > .sidebar-content,
+.panel-body > .bottom-sheet-content {
+  isolation: isolate;
+}
+
+.visit-detail {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  /* 下に残っている一覧が透けないよう不透明にする */
+  background: linear-gradient(var(--glass-heavy), var(--glass-heavy)), var(--background);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  overflow: hidden;
+}
+
+.visit-detail-nav {
+  display: flex;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding: 0.4rem 0.9rem 0;
+}
+
+.visit-detail-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.visit-detail-nav-btn:hover {
+  background: var(--overlay-hover);
+}
+
+/* スクロールさせるのは本文だけにし、戻る・主な操作は常に見せる */
+.visit-detail-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 0.4rem 1.6rem 1.3rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--glass-border) transparent;
+}
+
+/* 縦に並べた子が、スクロールせずに縮んでしまうのを防ぐ */
+.visit-detail-body > * {
+  flex-shrink: 0;
+}
+
+.visit-detail-title {
+  margin: 0;
+  font-size: var(--text-3xl);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* 開いたときに読み上げ位置を移すためだけのフォーカスなので、枠は出さない（操作はできない） */
+.visit-detail-title:focus {
+  outline: none;
+}
+
+.visit-detail-area {
+  margin-top: 0.2rem;
+  font-size: var(--text-md);
+  color: var(--text-muted);
+}
+
+.visit-detail-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+  /* 施設名のまとまりとして読めるよう、ほかの区切りより近づける */
+  margin-top: -0.6rem;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.visit-detail-counts strong {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.visit-detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.visit-detail-section:empty {
+  display: none;
+}
+
+.visit-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.visit-detail-heading time {
+  margin-left: 0.25rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.visit-detail-rating {
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+}
+
+.visit-detail-rating.rating-stars {
+  color: var(--star-color);
+}
+
+.visit-detail-comment {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.visit-detail .sauna-tag-list {
+  gap: 0.4rem;
+  margin-bottom: 0;
+}
+
+.visit-detail-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.visit-detail-history-item {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--glass-border);
+}
+
+.visit-detail-history-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.visit-detail-history-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.2rem;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.visit-detail-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.sauna-img-preview-btn--detail,
+.sauna-img-preview-btn--thumb {
+  margin-top: 0;
+}
+
+.sauna-img-preview-btn--detail .sauna-img-preview {
+  height: 180px;
+  border-radius: var(--radius-md);
+}
+
+.sauna-img-preview-btn--thumb {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+}
+
+.sauna-img-preview-btn--thumb .sauna-img-preview {
+  height: 56px;
+}
+
+.visit-detail-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.6rem;
+  padding: 0.75rem 1.6rem 1rem;
+  border-top: 1px solid var(--glass-border);
+}
+
+.visit-detail-actions > .revisit-btn {
+  flex: 1;
+}
+
+.visit-detail-actions > .revisit-btn,
+.visit-detail-actions > .route-link {
+  min-height: 44px;
+  font-size: var(--text-md);
+}
+
+/* JS側の MOBILE_BREAKPOINT（sauna-map/utils.ts）と値を揃えること */
+@media (max-width: 767px) {
+  .visit-detail {
+    border-radius: 0;
+  }
+
+  /*
+   * シートは下へずらして半分の位置に見せているため、下端の操作は画面の外に出る。
+   * 見えている高さ（60vh）までを詳細の高さにする。
+   */
+  .bottom-sheet:not(.bottom-sheet--full) .visit-detail {
+    bottom: calc(var(--sheet-height) - 60vh);
+  }
+
+  .visit-detail-nav {
+    gap: 0.1rem;
+    padding: 0 0.4rem 0.7rem 1rem;
+  }
+
+  .visit-detail-title-block {
+    flex: 1;
+    min-width: 0;
+    padding-top: 0.4rem;
+  }
+
+  .visit-detail-title {
+    font-size: var(--text-2xl);
+  }
+
+  .visit-detail-nav-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .visit-detail-body {
+    padding: 0 1rem 1rem;
+    gap: 0.9rem;
+  }
+
+  .visit-detail-counts {
+    margin-top: 0;
+  }
+
+  .sauna-img-preview-btn--detail .sauna-img-preview {
+    height: 140px;
+  }
+
+  .visit-detail-actions {
+    padding: 0.6rem 1rem;
+  }
+}

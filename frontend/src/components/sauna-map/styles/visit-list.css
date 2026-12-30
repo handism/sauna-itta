@@ -119,6 +119,8 @@
   overflow: hidden;
   content-visibility: auto;
   contain-intrinsic-size: 50px;
+  /* 固定している検索欄（上）とフェード（下）に隠れない位置へ寄せる */
+  scroll-margin-block: 8rem 3rem;
 }
 
 .sauna-compact-item:hover,
@@ -128,12 +130,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.sauna-compact-item.is-selected {
-  border-color: var(--primary);
-  box-shadow: 0 0 16px var(--primary-glow), var(--shadow-sm);
-  background: color-mix(in srgb, var(--primary-glow) 8%, var(--glass-heavy));
-}
-
 .sauna-compact-header {
   display: flex;
   align-items: center;
@@ -141,7 +137,7 @@
   padding-right: 0.6rem;
 }
 
-/* 見出しは意味付けだけを担い、見た目・当たり判定はトグルボタン側で作る */
+/* 見出しは意味付けだけを担い、見た目・当たり判定はボタン側で作る */
 .sauna-compact-heading {
   flex: 1;
   min-width: 0;
@@ -183,17 +179,11 @@
   flex: 1;
 }
 
-/* 開閉の印。行の右端で中立色にし、施設名や状態より目立たせない */
+/* 詳細へ進む印。行の右端で中立色にし、施設名や状態より目立たせない */
 .sauna-compact-chevron {
   display: inline-flex;
   color: var(--text-muted);
-  transition: transform 0.25s ease;
   flex-shrink: 0;
-}
-
-.sauna-compact-chevron.is-expanded {
-  color: var(--primary);
-  transform: rotate(180deg);
 }
 
 .sauna-compact-text {
@@ -278,7 +268,7 @@
 }
 
 /*
- * マウス操作の画面では、編集ボタンを行のホバー・選択・フォーカス時だけ出して
+ * マウス操作の画面では、編集ボタンを行のホバー・フォーカス時だけ出して
  * 一覧を静かにする。タッチ端末（hover: none）では常に表示したままにすること。
  * display: none ではなく opacity で隠し、Tab で到達したときは :focus-within で現れる。
  */
@@ -290,42 +280,9 @@
 
   .sauna-compact-item:hover .compact-edit-btn,
   .sauna-compact-item.is-hovered .compact-edit-btn,
-  .sauna-compact-item.is-selected .compact-edit-btn,
   .sauna-compact-item:focus-within .compact-edit-btn {
     opacity: 1;
   }
-}
-
-.sauna-compact-body {
-  padding: 0.75rem 0.85rem 0.85rem;
-  border-top: 1px dashed var(--glass-border);
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  animation: fadeIn 0.2s ease-out;
-  background: color-mix(in srgb, var(--glass) 50%, transparent);
-}
-
-.sauna-compact-footer-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.7rem;
-}
-
-/*
- * 経路リンクと「また行った」は単独で置くときのために上の余白を持つが、この行では
- * 「閉じる」だけが余白を持たず上にずれて見えるため、余白は行の側（margin-top）にまとめる。
- */
-.sauna-compact-footer-actions > .route-link,
-.sauna-compact-footer-actions > .revisit-btn {
-  margin-top: 0;
-}
-
-/* 経路リンクと「また行った」は左に寄せ、「閉じる」だけを右端に置く */
-.sauna-compact-footer-actions > .revisit-btn {
-  margin-right: auto;
 }
 
 .sauna-search-box {
@@ -930,7 +887,6 @@
   /*
    * タッチ端末では全行に常に出すため、枠と面を消してアイコンだけにする（押せる範囲は 44px のまま）。
    * 枠付きの 44px のボタンが行ごとに並ぶと、一覧の右側がボタンの列になって星や施設名より目立つ。
-   * 展開している行では編集の対象がはっきりしているので、枠を戻して押せることを示す。
    * 面と枠の指定は後から読み込まれる visit-card.css の .sauna-card-edit-btn に負けないよう、
    * 2 つのクラスで詳細度を上げる。
    */
@@ -943,12 +899,6 @@
     background: transparent;
     border-color: transparent;
     color: var(--text-muted);
-  }
-
-  .sauna-compact-item.is-selected .sauna-card-edit-btn.compact-edit-btn {
-    background: var(--overlay-subtle);
-    border-color: var(--glass-border);
-    color: var(--foreground);
   }
 
   .filters-panel-body .form-group .bounds-toggle {

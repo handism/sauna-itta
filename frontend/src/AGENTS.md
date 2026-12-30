@@ -28,18 +28,17 @@
 - **クイックフィルターの横スクロール**: `scrollbar-width: thin` を維持し、モバイルは `.quick-filter-scroll-hint`（矢印だけ、`position: absolute` + `pointer-events: none` で右端に重ねる）、デスクトップは `.quick-filter-container::after` のフェード（不透明な色＋`mask-image`）だけで示す。下の余白は `.quick-filter-container` 側に持たせる。
 - **サイドバーのヘッダー**: デスクトップはタイトルと操作を2段にし、主操作は「記録する」の文字付き（`.sidebar-action-btn--primary`、塗りはこれだけ）。入力中も消さず `disabled` で中立色にする。モバイルは文字を隠して 44px を保ち、読み上げ名は用途の分かる文言にする。統計への入口は `.sidebar-action-btn--labeled`。折りたたみボタンは右端。操作を足すときははみ出さないか実ブラウザで確認する。
 - 新規登録のフォーム下端は `:has(> .form-actions-secondary--single)` で保存とキャンセルを1行に並べる。
-- ボトムシートの選択中の施設名は「地図を見る」の手前で省略する（ボタンを絶対配置に戻すと長い名前に重なる）。
-- ボトムシートの「N件表示中」（`.bottom-sheet-summary-badge`）は `min` のときだけ出す。
+- **施設の詳細の重ね方**: `.visit-detail` は `.panel-body` の中で一覧へ `position: absolute` で重ねる。一覧側には `isolation: isolate` を付ける（外すと固定した検索欄が詳細の上に出る。`e2e/mobile.spec.ts`）。半分の位置では `--sheet-height` を使って `bottom` を画面内まで引き上げ、下端の操作を見える範囲に収める。
+- ボトムシートの「N件表示中」（`.bottom-sheet-summary-badge`）は `min` のときだけ出し、詳細を開いていれば件数の代わりに施設名を出す（長い名前は省略）。
 - 下部ナビはマップ・一覧・追加・統計の4項目だけ（詳細フィルターは `FilterToggleButton`）。統計画面は同じファイルの `StatsMobileNavBar` を使い、中身は `NAV_CONTENT` を共有する。`.mobile-nav-item--add` は常に不透明。
 - 統計の `StatsHeader` はモバイルで「マップに戻る」を出さず（下部ナビの「マップ」と重なる）、`.main` の下端に下部ナビ分の余白を取る。`h1` に `word-break: keep-all` と `text-wrap: balance`。TOP 5 の「地図で見る」はモバイルでアイコンだけにし、文言は読み上げに残す（`.mapJumpLabel`）。
 - `.glassCard` は情報表示用で hover の浮上を付けない（対話要素だけに反応を付ける）。
 
 ## 3. 見た目の決めごと
 
-- **ボタンの強弱**: 塗りは主役の操作だけ（サイドバーの新規登録、地図ポップアップの「また行った」 `.revisit-btn--primary`）。押せない `.btn-primary` と `.location-search-submit:disabled` は中立色（`--overlay-hover` + `--text-muted`）。`aria-disabled` の保存ボタンは `--primary` の枠＋`--overlay-subtle` の面＋`--foreground` の文字。`.map-cluster-control-btn.is-active` はアイコンの色だけ。ステータスの `.segmented-btn--visited` / `--wishlist` は薄い面＋枠。一覧の「また行った」（`.revisit-btn`）と編集（`.popup-edit-btn`）は枠線。
-- 一覧の「選択を解除」「閉じる」（`.sauna-card-deselect-btn`）は中立色（赤にしない）。
-- コンパクト行の編集ボタンは `(hover: hover)` かつデスクトップ幅のときだけホバー・選択・`:focus-within` で現れる（`opacity` で隠す）。タッチ端末では常に出し、`.sauna-card-edit-btn.compact-edit-btn` で面と枠を消して展開行だけ枠を戻す。`.sauna-compact-footer-actions` 内の `.route-link` / `.revisit-btn` は `margin-top: 0`。
-- 一覧カードはホバーで `transform` しない。写真は `sauna-img-preview-btn--cover` でカードとポップアップの先頭に置く。
+- **ボタンの強弱**: 塗りは主役の操作だけ（サイドバーの新規登録、施設の詳細の「また行った」 `.revisit-btn--primary`）。押せない `.btn-primary` と `.location-search-submit:disabled` は中立色（`--overlay-hover` + `--text-muted`）。`aria-disabled` の保存ボタンは `--primary` の枠＋`--overlay-subtle` の面＋`--foreground` の文字。`.map-cluster-control-btn.is-active` はアイコンの色だけ。ステータスの `.segmented-btn--visited` / `--wishlist` は薄い面＋枠。一覧の編集と詳細の「ここへ行く」は枠線。
+- コンパクト行の編集ボタンは `(hover: hover)` かつデスクトップ幅のときだけホバー・`:focus-within` で現れる（`opacity` で隠す）。タッチ端末では常に出し、`.sauna-card-edit-btn.compact-edit-btn` で面と枠を消す。
+- 一覧カードはホバーで `transform` しない。写真は `sauna-img-preview-btn--cover` でカードの先頭に置く。
 - `WishlistChip` は星のアイコン。`VisitTagList` は `onSelectTag` があるときだけボタン（`.sauna-tag-btn`）、無ければ `span.sauna-tag`。`.sauna-tag` は `--overlay-subtle` + `--glass-border`。`span.rating-unrated` は `--text-muted`。
 - タグ入力（`VisitTagsField`）はチップ（`.tag-input-chip`）＋次の1件の入力欄（`#visit-tags`）。Enter・`,`・`，`・`、` で確定、空欄の Backspace で最後を外し、blur で拾う。`isComposing` 中は区切らない。フォーム値はカンマ区切りの `tagsText` のまま、確定前の1件はローカル state。
 - `.form-section-title` は `--text-lg`・`--foreground`。`details` の summary もモバイル 44px 以上。
@@ -55,13 +54,13 @@
 
 - `base.css` のグローバル `:focus-visible` リングを維持し、`outline: none` には代替の可視化を付ける。
 - クリック可能な要素は `button` / `a` にし、状態は `aria-expanded` / `aria-pressed` / `aria-current` で公開する。
-- **対話要素を入れ子にしない**: 一覧の行は `<h3><button aria-expanded>` で開閉し、編集ボタンはその兄弟に置く。`button` の中身は `span` で構成する。
+- **対話要素を入れ子にしない**: 一覧の行は `<h3><button>` で詳細を開き、編集ボタンはその兄弟に置く。`button` の中身は `span` で構成する。
 - 排他の絞り込みトグルは `role="group"` + `aria-pressed`（対応する tabpanel の無い `tablist` にしない）。
 - `SortSelect` は Listbox パターン（`ul[role="listbox"]` にフォーカス、`aria-activedescendant`、↑↓循環・Home・End・Enter/Space・Escape で戻る・Tab で閉じる）。ハイライトは `.quick-sort-option.is-active`。
 - `SidebarHeader` の「…」は Menu Button パターン（`aria-haspopup="menu"` / `aria-expanded` / `aria-controls`、開いたら先頭項目へ、↑↓循環・Home・End・Escape・Tab）。項目を選んだら実行前にトリガーへフォーカスを戻す。
 - `label` は `htmlFor` / `id` で紐づけ、ボタン群は `role="group"` + `aria-labelledby`。placeholder をラベルの代わりにしない。
 - 操作で変わる件数などは `role="status"` + `aria-live="polite"` で伝える（`VisitListHeader` の `.sr-only`）。
-- 飾りのアニメーションを無限に繰り返さない（`selectedPulse` は1回、`pulseRingSelected` は3回）。無限ループはホバー中のピンの波紋・現在地・読み込み中だけ。
+- 飾りのアニメーションを無限に繰り返さない（`pulseRingSelected` は3回）。無限ループはホバー中のピンの波紋・現在地・読み込み中だけ。
 - `prefers-reduced-motion` を尊重する。CSS は `base.css` の共通ブロック、JS（`flyTo` / `scrollIntoView`）は `utils/motion.ts` の `prefersReducedMotion()` / `getScrollBehavior()` を通す。
 - テーマは初期描画前に `layout.tsx` のインラインスクリプトが `light-theme` を付ける。判定を変えるときは `utils/theme.ts` の `getInitialTheme()` と揃える（保存値が無ければ `prefers-color-scheme`）。
 

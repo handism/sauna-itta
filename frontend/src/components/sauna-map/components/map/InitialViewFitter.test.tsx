@@ -49,7 +49,7 @@ describe("InitialViewFitter", () => {
   it("デスクトップのサイドバーに覆われた幅を左の余白に足す", () => {
     const sidebar = document.createElement("aside");
     sidebar.className = "sidebar";
-    sidebar.getBoundingClientRect = () => rect(0, 0, 450, 900);
+    Object.defineProperty(sidebar, "offsetWidth", { value: 450 });
     document.body.appendChild(sidebar);
 
     render(<InitialViewFitter visits={visits} />);

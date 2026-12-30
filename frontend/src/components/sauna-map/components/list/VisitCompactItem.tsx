@@ -1,28 +1,18 @@
 import { memo } from "react";
 import Image from "next/image";
-import { ChevronDown, ChevronUp, Pencil } from "lucide-react";
-import { formatShortDate, getDisplayRating, getDisplayTags, getVisitCount, isWishlist, sanitizeImageUrl } from "../../utils";
+import { ChevronRight, Pencil } from "lucide-react";
+import { formatShortDate, getDisplayRating, getVisitCount, isWishlist, sanitizeImageUrl } from "../../utils";
 import { VisitItemProps, areVisitItemPropsEqual } from "./visitItem";
 import { RatingStars } from "../common/RatingStars";
-import { RevisitButton } from "../common/RevisitButton";
-import { RouteLink } from "../common/RouteLink";
-import { VisitComment } from "../common/VisitComment";
-import { VisitImagePreview } from "../common/VisitImagePreview";
-import { VisitMetaInfo } from "../common/VisitMetaInfo";
-import { VisitTagList } from "../common/VisitTagList";
 import { WishlistChip } from "../common/WishlistChip";
 import { cx } from "../../utils/classNames";
 
 function VisitCompactItemComponent({
   visit,
   isHovered,
-  isSelected,
   onHoverVisit,
   onSelectVisit,
-  onDeselectVisit,
   onEdit,
-  setFilters,
-  onOpenImage,
 }: VisitItemProps) {
   const visitCount = getVisitCount(visit);
   const thumbSrc = sanitizeImageUrl(visit.image);
@@ -31,30 +21,17 @@ function VisitCompactItemComponent({
   return (
     <div
       data-visit-id={visit.id}
-      className={cx("sauna-compact-item", isHovered && "is-hovered", isSelected && "is-selected")}
+      className={cx("sauna-compact-item", isHovered && "is-hovered")}
       onMouseEnter={() => onHoverVisit?.(visit.id)}
       onMouseLeave={() => onHoverVisit?.(null)}
     >
       <div className="sauna-compact-header">
         {/*
-          開閉トグルは見出しの中のボタンとして持たせる（WAI-ARIA のアコーディオンパターン）。
-          編集ボタンをトグルの内側に置くとボタンの入れ子になるため、必ず兄弟要素にすること。
-          button の子は phrasing content に限られるので中身は span で構成する。
+          行全体を 1 つのボタンにして詳細を開く。編集ボタンを内側に置くとボタンの入れ子になるため、
+          必ず兄弟要素にすること。button の子は phrasing content に限られるので中身は span で構成する。
         */}
         <h3 className="sauna-compact-heading">
-          <button
-            type="button"
-            className="sauna-compact-toggle"
-            aria-expanded={isSelected}
-            aria-label={`${visit.name}の情報を${isSelected ? "折りたたむ" : "展開する"}`}
-            onClick={() => {
-              if (isSelected) {
-                onDeselectVisit?.();
-              } else {
-                onSelectVisit?.(visit);
-              }
-            }}
-          >
+          <button type="button" className="sauna-compact-toggle" onClick={() => onSelectVisit?.(visit)}>
             <span className="sauna-compact-main-info">
               <span className="sauna-compact-text">
                 {/*
@@ -89,12 +66,8 @@ function VisitCompactItemComponent({
               ) : (
                 <RatingStars rating={getDisplayRating(visit)} className="sauna-compact-rating" size={12} />
               )}
-              {/* 開閉の印はアコーディオンの慣例どおり右端に置く。左端だと何の印か読み取れない */}
-              <span
-                className={cx("sauna-compact-chevron", isSelected && "is-expanded")}
-                aria-hidden="true"
-              >
-                <ChevronDown size={16} />
+              <span className="sauna-compact-chevron" aria-hidden="true">
+                <ChevronRight size={16} />
               </span>
             </span>
           </button>
@@ -109,42 +82,6 @@ function VisitCompactItemComponent({
           <Pencil size={14} aria-hidden="true" />
         </button>
       </div>
-
-      {isSelected && (
-        <div className="sauna-compact-body">
-          <VisitTagList
-            tags={getDisplayTags(visit)}
-            onSelectTag={(tag) => setFilters((prev) => ({ ...prev, selectedTag: tag }))}
-          />
-          <VisitComment text={visit.comment} className="sauna-card-comment" />
-          <VisitImagePreview
-            src={thumbSrc}
-            alt={`${visit.name}の写真`}
-            onOpenImage={onOpenImage}
-          />
-          <VisitMetaInfo date={visit.date} visitCount={visitCount} isWishlist={wishlist} />
-          <div className="sauna-compact-footer-actions">
-            <RouteLink lat={visit.lat} lng={visit.lng} />
-            <RevisitButton
-              visitName={visit.name}
-              isWishlist={wishlist}
-              onRevisit={() => onEdit(visit, { revisit: true })}
-            />
-            {onDeselectVisit && (
-              <button
-                type="button"
-                className="sauna-card-deselect-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDeselectVisit();
-                }}
-              >
-                <ChevronUp size={13} aria-hidden="true" /> 閉じる
-              </button>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

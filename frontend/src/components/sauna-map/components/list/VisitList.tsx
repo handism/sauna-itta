@@ -13,7 +13,6 @@ import {
   useVisitsData,
   useVisitFiltersContext,
   useSaunaMapState,
-  useSaunaEditorActions,
   useSaunaViewport,
 } from "../../context";
 
@@ -46,9 +45,9 @@ export interface VisitListViewProps {
   onClearFilters: () => void;
   onStartNewVisit: () => void;
   onEdit: EditVisitHandler;
+  /** 詳細を開いている記録。閉じたときに見える位置へ寄せておく */
   selectedId: string | null;
   onSelectVisit: (visit: SaunaVisit) => void;
-  onDeselectVisit: () => void;
   hoveredId: string | null;
   onHoverVisit: (id: string | null) => void;
   /** 表示形式の記憶と一覧上部の操作部をモバイル用にするか（省略時はデスクトップ） */
@@ -67,7 +66,6 @@ export function VisitListView({
   onEdit,
   selectedId,
   onSelectVisit,
-  onDeselectVisit,
   hoveredId,
   onHoverVisit,
   isMobile = false,
@@ -126,7 +124,6 @@ export function VisitListView({
       ) : (
         renderedVisits.map((visit) => {
           const isHovered = visit.id === hoveredId;
-          const isSelected = visit.id === selectedId;
 
           if (viewMode === "compact") {
             return (
@@ -134,10 +131,8 @@ export function VisitListView({
                 key={visit.id}
                 visit={visit}
                 isHovered={isHovered}
-                isSelected={isSelected}
                 onHoverVisit={onHoverVisit}
                 onSelectVisit={onSelectVisit}
-                onDeselectVisit={onDeselectVisit}
                 onEdit={onEdit}
                 setFilters={setFilters}
                 onOpenImage={openImage}
@@ -150,10 +145,8 @@ export function VisitListView({
               key={visit.id}
               visit={visit}
               isHovered={isHovered}
-              isSelected={isSelected}
               onHoverVisit={onHoverVisit}
               onSelectVisit={onSelectVisit}
-              onDeselectVisit={onDeselectVisit}
               onEdit={onEdit}
               setFilters={setFilters}
               onOpenImage={openImage}
@@ -187,11 +180,8 @@ export function VisitList() {
   const { visits } = useVisitsData();
   const { filteredVisits, filters, setFilters, isFilterActive, activeFilterCount, clearFilters } =
     useVisitFiltersContext();
-  const { selectedId, hoveredId, setHoveredId, handleEditVisit, handleListSelectVisit, handleDeselectVisit } =
+  const { selectedId, hoveredId, setHoveredId, handleEditVisit, handleSelectVisit, handleStartNewVisit } =
     useSaunaMapState();
-  // 一覧が要るのは操作関数だけ。編集状態を購読すると、サイドバーの開閉で
-  // 一覧全体が再レンダリング対象になる
-  const { startNewVisit } = useSaunaEditorActions();
   const { isMobile } = useSaunaViewport();
 
   return (
@@ -203,11 +193,10 @@ export function VisitList() {
       isFilterActive={isFilterActive}
       activeFilterCount={activeFilterCount}
       onClearFilters={clearFilters}
-      onStartNewVisit={startNewVisit}
+      onStartNewVisit={handleStartNewVisit}
       onEdit={handleEditVisit}
       selectedId={selectedId}
-      onSelectVisit={handleListSelectVisit}
-      onDeselectVisit={handleDeselectVisit}
+      onSelectVisit={handleSelectVisit}
       hoveredId={hoveredId}
       onHoverVisit={setHoveredId}
       isMobile={isMobile}

@@ -14,8 +14,9 @@
 - **入力中のフォーム値は `EditorFormContext`（`useSaunaEditorForm`）**: `form` / `setForm` / `imageUploading` を EditorState へ戻さない。`useVisitForm` の `handleSubmit` は `formRef` から読み、`useEditorState` の操作関数は `useCallback` で安定させる（`SaunaMapContext.test.tsx`「フォーム入力で EditorState / EditorActions の参照が変わらないこと」）。
 - `/?tag=` は `useVisitFilters` の `getInitialFilters()` が `selectedTag` の初期値として読む（地図は `ssr: false` なので `window` 参照可）。
 - `/?view=list` / `/?view=add`（統計の下部ナビから。`utils/mobileTab.ts`）は `MapStateProvider` が1回だけ処理して URL から外す（残すと再読み込みで開き直す）。モバイルだけに効く。
-- `/?id=` の初期選択（`useMapViewState`）は `queueMicrotask` 内で `setSelectedId` / `setMapTargetOverride` を呼び（`react-hooks/set-state-in-effect` 対策）、モバイルはシートを `"min"` にする。
-- **編集の開始・終了とシート位置は `MapStateContext` 経由**: `handleEditVisit` / `handleCancelEditing` / `handleEditingFinished` を使い、`VisitForm` から `cancelEditing` を直接呼ばない。保存完了は `handleSubmit(e, handleEditingFinished)` の完了コールバックで伝える（戻すとモバイルでシートが `full` のまま残る）。
+- **選択（`selectedId`）＝施設の詳細を開くこと**: `useMapViewState` の reducer が選択・地図の移動先・シート位置・戻り先（`returnSnap`）をまとめて持つ。開くのは `handleSelectVisit`、閉じるのは `handleCloseDetail` だけを使い、片方だけを変える操作を足さない。
+- `/?id=` は `useSelectedVisitUrl` が選択と同期する。開くとき `pushState` は1回だけで、別の施設へ移るときは `replaceState`、閉じるときは自分が積んだ履歴なら `history.back()`、直接開いた URL なら `replaceState`（ブラウザの「戻る」で詳細だけを閉じるため。`useSelectedVisitUrl.test.ts`）。
+- **編集の開始・終了とシート位置は `MapStateContext` 経由**: `handleEditVisit` / `handleCancelEditing` / `handleEditingFinished` を使い、`VisitForm` から `cancelEditing` を直接呼ばない。保存完了は `handleSubmit(e, handleEditingFinished)` の完了コールバックで伝える（戻すとモバイルでシートが `full` のまま残る）。編集していた記録があれば、終わったらその詳細へ戻る。
 - **セッション確認と初回読み込みは `useVisitSession`**（地図の `useSaunaVisits`・統計の `useStatsData` 共通）。localStorage の先読み（`useInitialVisits(seedFromStorage)`）は Repository の `dataSource` で決め、`DATA_SOURCE` を別に参照しない。
 - `useVisitSession` は初回読み込み・再読み込み・セッション再取得で世代を共有し、最新の操作だけが状態を反映する。ログアウト後のリセットとアンマウントで古い取得を無効化し、無効化された `reload` は `false` を返す。
 - `saving` は実行中の更新系の件数（`pendingMutations > 0`）から求める（真偽値だと並行操作で早く `false` に戻る）。
@@ -29,7 +30,7 @@
 ### コンポーネント
 - `VisitList` / `VisitForm` / `DesktopSidebar` / `ShareModal` は Context から集めて `*View` へ渡すだけのコンテナ。`Partial<...ViewProps>` で props を上書きする方式を復活させない。テストは `*View` を描画する。
 - PC（`DesktopSidebar`）とモバイル（`BottomSheet` / `MobileNavBar`）の責務を分ける。`MOBILE_BREAKPOINT = 768` は「768px 未満がモバイル」で、CSS は `max-width: 767px` / `min-width: 768px`。
-- ボトムシートの1段移動（タップ・↑↓・フリック）は `SNAP_ORDER` / `stepSnap()` に集約し、端では `onSnapChange` を呼ばない。選択中の施設があれば、シート上部のバッジからワンタップで最小化できる。
+- ボトムシートの1段移動（タップ・↑↓・フリック）は `SNAP_ORDER` / `stepSnap()` に集約し、端では `onSnapChange` を呼ばない。詳細を開いている間、下部ナビは `returnSnap`（閉じたら戻る画面）を選択中にする。
 - 有効な絞り込み条件は `QuickFilterChips` に並べ、個別に解除できるようにする。デスクトップのクイックフィルターは満足度4以上と最頻の地域・タグを各1件だけ出す。モバイルは `activeOnly` で有効な条件だけにし、無ければ行ごと出さない（検索語とステータスはすぐ上で見えるので並べない）。詳細フィルターの入口は `FilterToggleButton` だけにし、全地域・全タグを名前付きの select から選べる。候補に無い選択済みの値も消さない。表示エリアの絞り込みはチェックボックス（`.bounds-toggle`）にする。
 - `components/common/` は1ファイル1コンポーネントで、利用側は個別ファイルから import する（`common/index.ts` は地図専用モジュールも再エクスポートするため一覧・フォームから経由しない）。
 - `VisitCompactItem` / `VisitCardItem` は `components/list/visitItem.ts` の `VisitItemProps` / `areVisitItemPropsEqual` を共有する。
@@ -62,14 +63,15 @@
 - **`LocalVisitRepository` は保存値をキャッシュしない**: 更新系は毎回 `load()` してから変更を当てる（別タブの保存を上書きしないため）。localモードの `useSaunaVisits` は `storage` イベントで `reload()` する。履歴削除は `findHistoryEntryIndex()`（ID、無ければ日付・感想・評価・写真の一致）で保存値の位置を探し直し、無ければ `not_found`、残り1件なら `last_history` で失敗させる。
 
 ### 表示
-- 日付は `formatDisplayDate()`（カード・ポップアップ・削除確認）／`formatShortDate()`（コンパクト行・履歴一覧・シェア画面）を通し、`<time dateTime={保存値}>` で包む。
+- 日付は `formatDisplayDate()`（カード・削除確認）／`formatShortDate()`（コンパクト行・詳細・履歴一覧・シェア画面）を通し、`<time dateTime={保存値}>` で包む。
 - **行きたい記録**: 日付を出さない（`VisitMetaInfo` に `isWishlist` を渡す。シェア画面も同じ）。評価は `getDisplayRating()` を通して 0 にする（保存値は変えない）。満足度の絞り込み（`minRating`）と満足度順も `getDisplayRating()` を使う。タグは `getDisplayTags()` で「行きたい」を外す（文言の出所は `WISHLIST_LABEL`）。
-- `RatingStars` の `showUnrated` は行った記録のカード・ポップアップだけに付ける（行きたい・コンパクト行には付けない）。
+- `RatingStars` の `showUnrated` は行った記録のカード・詳細だけに付ける（行きたい・コンパクト行には付けない）。
 - 日付を使う並び替えは `useVisitFilters` の `compareByVisitDate()` を通し、行きたい記録を行った記録の後ろへまとめる（日付を画面に出さないため）。
 - 一覧のタグを押したら `filters.selectedTag` を設定する（`search` に入れない）。
-- コンパクト行: 1行目は施設名だけ（最大2行。星は12px）、エリアと「N回 · 最終 日付」は2行目の `.sauna-compact-meta`（省略するのはエリアだけ）。右列 `.sauna-compact-side-info` は行ったなら星、行きたいなら `WishlistChip compact`、右端に開閉の `.sauna-compact-chevron`。
-- 一覧カードの `.sauna-card-footer-actions`（経路・また行った）は `isSelected` のときだけ描画。エリアと満足度は `.sauna-card-summary` の1行にまとめる。
-- コメントは `VisitComment`（3行で省略し、あふれたときだけ「続きを読む」）、写真の拡大は `VisitImagePreview` を通す。`sanitizeImageUrl()` は1レンダー1回。
+- コンパクト行: 1行目は施設名だけ（最大2行。星は12px）、エリアと「N回 · 最終 日付」は2行目の `.sauna-compact-meta`（省略するのはエリアだけ）。右列 `.sauna-compact-side-info` は行ったなら星、行きたいなら `WishlistChip compact`、右端に `.sauna-compact-chevron`。行は展開せず、押すと詳細を開く。
+- **施設の詳細**（`components/detail/VisitDetail.tsx`）: `DesktopSidebar` / `BottomSheet` の `detail` に渡し、一覧を残したまま上に重ねる（一覧の絞り込みと位置を保つため。下の一覧は `inert`）。履歴は最新を除いて新しい順に全件出し、過去の訪問の編集・削除は置かない（削除は編集フォーム）。
+- 一覧カードも押すと詳細を開く。経路・また行った・以前の訪問は詳細だけに置く。エリアと満足度は `.sauna-card-summary` の1行にまとめる。
+- 一覧カードのコメントは `VisitComment`（3行で省略し、あふれたときだけ「続きを読む」）、詳細は省略せず全文、写真の拡大は `VisitImagePreview` を通す。`sanitizeImageUrl()` は1レンダー1回。
 - `sanitizeImageUrl()` は `data:` を先頭の正規表現だけで判定し `new URL()` に通さない（1MB の Base64 を走査しない）。SVG は `SAFE_DATA_IMAGE` から除外する。
 - **アップロード可能な形式と表示可能な形式を分ける**: 受け付ける形式は `apiLimits.json` の `allowedImageMimeTypes`（`ALLOWED_IMAGE_MIME_TYPES`）が唯一の出所で、`<input accept>`（`IMAGE_INPUT_ACCEPT`）と `isAllowedImageFile` の両方がここから導く（ドラッグ&ドロップに accept は効かないので判定を省かない）。`SAFE_DATA_IMAGE` は保存済みの値（`image/jpg` / `image/bmp` を含む）を表示するために広く取る。
 
@@ -79,7 +81,7 @@
 - 「新しい訪問を追加／前回の記録を修正」は `.segmented` の `HistoryAppendField` で示し、`withAppendHistory()` を通す（追加では前回の写真を外し、修正へ戻して写真が空なら前回の写真に戻す）。「保存のしかた」は保存済みステータスが「行った」の記録だけに出す（`editingStatus`）。
 - 満足度は `role="radiogroup"` + `role="radio"`（`aria-checked` は選んだ星だけ）で、矢印キーで上下し、選択中の星をもう一度押すと 0 に戻す。
 - **入力不足の保存ボタンは押せる状態で案内**: 場所・サウナ名が足りないとき（`getSubmitFixTarget()`）は `aria-disabled` にし、押されたら足りない箇所へ案内する（場所は先頭へ戻して `.location-status.is-attention`、サウナ名はフォーカス）。`disabled` は保存中・画像処理中だけ。場所の未選択の理由は `hideBlockedReason` で `.sr-only` にする。
-- 「また行った」（`common/RevisitButton.tsx`）は `onEdit(visit, { revisit: true })` で開き、`toRevisitFormState()` で今日・空の感想と評価・追加の状態にする。地図ポップアップで塗りのボタンはこれだけ。
+- 「また行った」（`common/RevisitButton.tsx`）は `onEdit(visit, { revisit: true })` で開き、`toRevisitFormState()` で今日・空の感想と評価・追加の状態にする。施設の詳細で塗りのボタンはこれだけ。
 - **場所の選び直し**: モバイルのフォームは地図が隠れるので、`.location-status` の「場所を変更」→ `startRepick()` で入力を残したまま場所選択へ戻す。やめたら `cancelRepick()` で元の場所のままフォームへ戻す（`handleCancelEditing` を呼ぶと入力が消える）。下部ナビの「追加」は `startCreateFromNav()` を通す（入力中は選び直し、それ以外は今日の日付の新しいフォーム）。
 - `useAreaFromLocation` は新規登録中かつ `canAutoFillArea()` のとき（エリアが空か、自動で補ったまま別の場所を選び直した）だけ、場所の選択から `AREA_LOOKUP_DELAY_MS` 待って `reverseGeocodeArea()` で補う（最後の1回だけ送る、入力し始めたら取り消す）。接続先は `NEXT_PUBLIC_GEOCODING_ENDPOINT` の `/search` を `/reverse` にしたもので、`/search` で終わらなければ行わない。
 - タグ候補は `getTagSuggestions()`（よく使うタグ → `PRESET_TAGS`、`TAG_SUGGESTION_LIMIT` 件、「行きたい」除外）を `VisitForm` が計算して渡す。
@@ -89,8 +91,8 @@
 - `InitialViewFitter` は最初の読み込み時に1回だけ、絞り込み前の全件へ `fitBounds` する（覆われた分は `mapInsets.ts` の `getCoveredWidth()` / `getCoveredHeight()` / `getControlsBottom()`。ディープリンクで移動する予定なら `skip`）。`MapContainer` は `zoomSnap={0.25}`。
 - `VisitMarkers` は選択中・編集中だけクラスタの外に置く。行きたいを含むクラスタは `isWishlistIcon()` で判定して緑の星（`.sauna-cluster-wishlist`）を付け、キャッシュキーにも含める。`areVisitMarkersPropsEqual` は記録を参照で比べる（`id`・座標だけだと編集が反映されない）。
 - クラスタは自前の `MarkerClusterGroup.tsx`（`leaflet.markercluster` 2 を `@react-leaflet/core` で包む）を使い、`react-leaflet-cluster` を戻さない（1.x のグローバル前提）。読み上げ名は `getClusterLabel()` を `clusterLabel` に渡す（既定は英語。`MarkerClusterGroup.test.tsx`）。
-- 選択時は `SELECT_ZOOM`（13）まで寄せる（拡大済みなら縮小しない）。モバイルは右上の操作ボタンとシートに挟まれた範囲の中央（`mapInsets.ts` の `getVisibleCenterY()`。シートは移動中なので実測せずスナップ位置のクラスから求める。高さは `mapInsets.test.ts` が CSS と照合）に置く。デスクトップはサイドバーが覆う幅の半分だけ中心をずらす（折りたたみ中・モバイル・半分以上覆う狭い画面は除く）。
-- **記録の吹き出し**: 選ぶとマーカーがクラスタの外へ作り直されて吹き出しも消えるため、`VisitMarkers` の `reopenPopupIdRef` で開き直す（`VisitMarkers.test.tsx`「1 回押すだけで」）。`autoPan` は使わず、`MapController` が `popupopen` で `getPopupPlacement()` の位置へ動かし、高さの上限を `--popup-max-height` で渡す。スクロールさせるのは `.popup-body` だけで、操作（`.popup-actions`）は常に見せる。
+- 選択時は `SELECT_ZOOM`（13）まで寄せる（拡大済みなら縮小しない）。モバイルは右上の操作ボタンとシートに挟まれた範囲の中央（`mapInsets.ts` の `getVisiblePinY()`。シートは移動中なので実測せずスナップ位置のクラスから求める。高さは `mapInsets.test.ts` が CSS と照合）に置く。デスクトップはサイドバーが覆う幅の半分だけ中心をずらす（折りたたみ中・モバイル・半分以上覆う狭い画面は除く）。
+- 記録のピンに吹き出しは付けず、押すと詳細を開く。吹き出しが無いと Leaflet は Enter を click に変えないので、`VisitMarkers` の `keydown` で Enter／スペースを受ける（`VisitMarkers.test.tsx`）。入力中（`isAdding`）はピンの選択を無効にする。
 - `SelectedLocationFocus` は選んだ場所が表示範囲外のときだけ `flyTo` する。
 - モバイルの場所選択中は `MobileLocationPickHint`（`SaunaMap.tsx`）が案内バーの下に `LocationSearchInput` を出し、`fillFormFromPlace()` → `handleLocationSelect()` で進める。フォーム値を購読するのでこの小さなコンポーネントに閉じ込める。`role="status"` は `.pin-hint-main` だけに付ける。
 - 一覧のリスト／カードの選択はデスクトップ（`sauna_itta_view_mode`）とモバイル（`sauna_itta_view_mode_mobile`）で別々に保存する。
@@ -111,7 +113,7 @@
 
 ## 3. パフォーマンス
 
-- 訪問リストは `INITIAL_RENDER_COUNT` 件から `IntersectionObserver` で `CHUNK_SIZE` ずつ増やす。描画件数はレンダー中に導出し、effect で `setState` しない。選択中へのスクロール（`useIncrementalList`）は `selectedId` の変化だけで行い、依存配列に `visibleCount` を入れない。
+- 訪問リストは `INITIAL_RENDER_COUNT` 件から `IntersectionObserver` で `CHUNK_SIZE` ずつ増やす。描画件数はレンダー中に導出し、effect で `setState` しない。選択中へのスクロール（`useIncrementalList`）は `selectedId` の変化だけで行い、依存配列に `visibleCount` を入れない。選択を外しても描画件数を縮めない（詳細から戻ったときに一覧の位置が変わる）。
 
 ## 4. インポート・エクスポートの層
 

@@ -27,13 +27,12 @@ describe("VisitCompactItem Accessibility", () => {
   const compactProps = {
     visit: mockVisit,
     isHovered: false,
-    isSelected: false,
     onEdit: vi.fn(),
     setFilters: vi.fn(),
     onOpenImage: vi.fn(),
   };
 
-  it("開閉トグルが見出し内のネイティブボタンで、編集ボタンと入れ子にならないこと", () => {
+  it("行は見出し内のネイティブボタンで詳細を開き、編集ボタンと入れ子にならないこと", () => {
     const handleSelect = vi.fn();
     const handleEdit = vi.fn();
     render(
@@ -44,18 +43,17 @@ describe("VisitCompactItem Accessibility", () => {
       />
     );
 
-    const toggle = screen.getByRole("button", { name: "天空サウナの情報を展開する" });
-    expect(toggle.tagName).toBe("BUTTON");
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const openBtn = screen.getByRole("button", { name: /^天空サウナ.*東京.*2回/ });
+    expect(openBtn.tagName).toBe("BUTTON");
     // ネイティブ button なので tabindex を付けなくてもフォーカスできる
-    expect(toggle).not.toHaveAttribute("tabindex");
-    expect(toggle.closest("h3")).not.toBeNull();
+    expect(openBtn).not.toHaveAttribute("tabindex");
+    expect(openBtn.closest("h3")).not.toBeNull();
 
     const editBtn = screen.getByRole("button", { name: "天空サウナの記録を編集" });
     // ボタンの入れ子は ARIA 上不正なため、必ず兄弟要素であること
-    expect(toggle.contains(editBtn)).toBe(false);
+    expect(openBtn.contains(editBtn)).toBe(false);
 
-    fireEvent.click(toggle);
+    fireEvent.click(openBtn);
     expect(handleSelect).toHaveBeenCalledWith(mockVisit);
 
     fireEvent.click(editBtn);
@@ -71,94 +69,16 @@ describe("VisitCompactItem の操作", () => {
   const compactProps = {
     visit: mockVisit,
     isHovered: false,
-    isSelected: false,
     onEdit: vi.fn(),
     setFilters: vi.fn(),
     onOpenImage: vi.fn(),
   };
-
-  it("展開中はトグルで折りたたみ、選択は再実行しない", () => {
-    const handleSelect = vi.fn();
-    const handleDeselect = vi.fn();
-    render(
-      <VisitCompactItem
-        {...compactProps}
-        isSelected
-        onSelectVisit={handleSelect}
-        onDeselectVisit={handleDeselect}
-      />
-    );
-
-    const toggle = screen.getByRole("button", { name: "天空サウナの情報を折りたたむ" });
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-
-    fireEvent.click(toggle);
-
-    expect(handleDeselect).toHaveBeenCalledOnce();
-    expect(handleSelect).not.toHaveBeenCalled();
-  });
-
-  it("展開時だけ詳細・写真・経路リンクを描画する", () => {
-    const onOpenImage = vi.fn();
-    const { rerender } = render(
-      <VisitCompactItem {...compactProps} isSelected={false} onSelectVisit={vi.fn()} />
-    );
-    expect(screen.queryByText("最高のととのい")).not.toBeInTheDocument();
-
-    rerender(
-      <VisitCompactItem
-        {...compactProps}
-        isSelected
-        onSelectVisit={vi.fn()}
-        onOpenImage={onOpenImage}
-      />
-    );
-
-    expect(screen.getByText("最高のととのい")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /ここへ行く/ })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /天空サウナの写真/ }));
-    expect(onOpenImage).toHaveBeenCalledWith(mockVisit.image);
-  });
-
-  it("展開中の閉じるボタンは折りたたみを一度だけ呼ぶ", () => {
-    const handleDeselect = vi.fn();
-    render(
-      <VisitCompactItem
-        {...compactProps}
-        isSelected
-        onSelectVisit={vi.fn()}
-        onDeselectVisit={handleDeselect}
-      />
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
-
-    expect(handleDeselect).toHaveBeenCalledOnce();
-  });
-
-  it("展開中のタグをクリックするとタグの絞り込みへ反映する（文字の検索にはしない）", () => {
-    const setFilters = vi.fn((updater) => updater({ search: "" }));
-    render(
-      <VisitCompactItem
-        {...compactProps}
-        isSelected
-        onSelectVisit={vi.fn()}
-        setFilters={setFilters}
-      />
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /水風呂/ }));
-
-    expect(setFilters.mock.results[0].value).toEqual({ search: "", selectedTag: "水風呂" });
-  });
 
   it("行の出入りでホバー状態を伝える", () => {
     const handleHover = vi.fn();
     const { container } = render(
       <VisitCompactItem
         {...compactProps}
-        isSelected={false}
         onSelectVisit={vi.fn()}
         onHoverVisit={handleHover}
       />
@@ -177,7 +97,6 @@ describe("VisitCompactItem の操作", () => {
       <VisitCompactItem
         {...compactProps}
         visit={{ ...mockVisit, status: "wishlist" }}
-        isSelected={false}
         onSelectVisit={vi.fn()}
       />
     );
@@ -190,7 +109,6 @@ describe("VisitCompactItem の操作", () => {
       <VisitCompactItem
         {...compactProps}
         visit={{ ...mockVisit, area: "" }}
-        isSelected={false}
       />
     );
 
@@ -202,7 +120,6 @@ describe("VisitCompactItem の操作", () => {
       <VisitCompactItem
         {...compactProps}
         visit={{ ...mockVisit, image: "" }}
-        isSelected={false}
       />
     );
 
@@ -210,22 +127,8 @@ describe("VisitCompactItem の操作", () => {
     expect(container.querySelector(".sauna-compact-thumb")).toBeNull();
   });
 
-  it("コメントがない場合コメント要素を描画しないこと", () => {
-    render(
-      <VisitCompactItem
-        {...compactProps}
-        visit={{ ...mockVisit, comment: "" }}
-        isSelected={true}
-      />
-    );
-
-    expect(screen.queryByText("最高のととのい")).not.toBeInTheDocument();
-    // コメント用の p タグがないことも確認できる
-    expect(screen.queryByText("sauna-card-comment")).not.toBeInTheDocument();
-  });
-
-  it("折りたたんだ状態でも訪問回数と最終訪問日を表示すること", () => {
-    render(<VisitCompactItem {...compactProps} isSelected={false} />);
+  it("行に訪問回数と最終訪問日を表示すること", () => {
+    render(<VisitCompactItem {...compactProps} />);
 
     expect(screen.getByText("2回 · 最終 2026/7/24")).toBeInTheDocument();
   });
@@ -235,7 +138,6 @@ describe("VisitCompactItem の操作", () => {
       <VisitCompactItem
         {...compactProps}
         visit={{ ...mockVisit, status: "wishlist" }}
-        isSelected={false}
       />
     );
 
@@ -247,28 +149,15 @@ describe("VisitCompactItem の操作", () => {
   });
 
   it("施設名は 1 行目に単独で置き、エリアは 2 行目に回すこと", () => {
-    const { container } = render(<VisitCompactItem {...compactProps} isSelected={false} />);
+    const { container } = render(<VisitCompactItem {...compactProps} />);
 
     expect(container.querySelector(".sauna-compact-title")).toHaveTextContent(/^天空サウナ$/);
     expect(container.querySelector(".sauna-compact-meta")).toHaveTextContent("東京2回 · 最終 2026/7/24");
   });
 
-  it("行きたい記録では状態と同名の「行きたい」タグを重ねて表示しないこと", () => {
-    render(
-      <VisitCompactItem
-        {...compactProps}
-        visit={{ ...mockVisit, status: "wishlist", tags: ["行きたい", "外気浴"] }}
-        isSelected
-      />
-    );
-
-    expect(screen.getByRole("button", { name: "外気浴" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "行きたい" })).not.toBeInTheDocument();
-  });
-
   it("行きたい記録は評価が残っていても星を出さない（行った→行きたいへ切り替えた記録）", () => {
     const { unmount } = render(
-      <VisitCompactItem {...compactProps} onSelectVisit={vi.fn()} onDeselectVisit={vi.fn()} />
+      <VisitCompactItem {...compactProps} onSelectVisit={vi.fn()} />
     );
     expect(screen.getByRole("img", { name: "満足度: 5/5" })).toBeInTheDocument();
     unmount();
@@ -278,7 +167,6 @@ describe("VisitCompactItem の操作", () => {
         {...compactProps}
         visit={{ ...mockVisit, status: "wishlist" }}
         onSelectVisit={vi.fn()}
-        onDeselectVisit={vi.fn()}
       />
     );
     expect(screen.queryByRole("img", { name: /満足度/ })).toBeNull();

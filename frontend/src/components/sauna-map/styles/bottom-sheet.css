@@ -8,8 +8,8 @@
     left: 0;
     right: 0;
     bottom: calc(56px + env(safe-area-inset-bottom, 0px)); /* モバイルナビバーの高さ（セーフエリア考慮） */
-    height: calc(100dvh - (56px + env(safe-area-inset-bottom, 0px)) - env(safe-area-inset-top, 0px) - 20px);
-    max-height: calc(100dvh - (56px + env(safe-area-inset-bottom, 0px)) - env(safe-area-inset-top, 0px) - 20px);
+    height: var(--sheet-height);
+    max-height: var(--sheet-height);
     z-index: var(--z-sheet);
     /*
      * --glass-heavy の下に --background を敷いて不透明にする（.form-actions と同じ）。
@@ -52,55 +52,13 @@
     transform: translateY(calc(var(--drag-offset-y, 0px)));
   }
 
-  /* ヘッダーコンテナ（ハンドルとショートカットボタンを横配置） */
+  /* ヘッダーコンテナ */
   .bottom-sheet-header {
     position: relative;
     width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-
-  /*
-   * 「地図を見る」があるときは施設名を左に寄せ、ボタンの手前で省略する。
-   * つまみだけはシートの中央に残したいので、ヘッダーを基準に絶対配置する。
-   */
-  .bottom-sheet-header:has(> .bottom-sheet-map-btn) .bottom-sheet-handle {
-    position: absolute;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-
-  .bottom-sheet-header:has(> .bottom-sheet-map-btn) .bottom-sheet-handle-bar-container {
-    align-items: flex-start;
-    /* 絶対配置にしたつまみの高さ（5px）と間隔（6px）の分 */
-    padding-top: 11px;
-  }
-
-  .bottom-sheet-map-btn {
-    flex-shrink: 0;
-    margin-right: 0.75rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    background: linear-gradient(135deg, var(--primary) 0%, var(--accent-sauna) 100%);
-    color: #ffffff;
-    border: none;
-    border-radius: var(--radius-full);
-    padding: 0.35rem 0.75rem;
-    min-height: 44px;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    cursor: pointer;
-    box-shadow: 0 2px 8px var(--primary-glow);
-    white-space: nowrap;
-    z-index: 10;
-    transition: transform 0.15s ease, opacity 0.15s ease;
-  }
-
-  .bottom-sheet-map-btn:hover {
-    transform: scale(1.04);
   }
 
   /* ハンドル領域 */
@@ -203,7 +161,7 @@
    * 開くときはすぐ表示し、閉じるときはシートが下がりきってから隠す（transition-delay）。
    * ドラッグ中（.is-dragging）は引き上げた分の中身が見えている必要があるので隠さない。
    */
-  .bottom-sheet--min:not(.is-dragging) .bottom-sheet-content {
+  .bottom-sheet--min:not(.is-dragging) .panel-body {
     visibility: hidden;
     transition: visibility 0s linear var(--duration-smooth);
   }

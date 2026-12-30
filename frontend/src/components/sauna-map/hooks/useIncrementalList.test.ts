@@ -103,4 +103,41 @@ describe("useIncrementalList", () => {
     rerender({ selectedId: "visit-4" });
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
   });
+
+  it("選択を外しても、選んだ行まで伸ばした描画を縮めない", () => {
+    const visits = Array.from({ length: 50 }, (_, i) => makeVisit(i));
+    const { result, rerender } = renderHook(
+      ({ selectedId }: { selectedId: string | null }) => useIncrementalList(visits, selectedId, 10, 10),
+      { initialProps: { selectedId: "visit-25" as string | null } }
+    );
+    rerender({ selectedId: null });
+
+    expect(result.current.renderedVisits.length).toBe(26);
+  });
+
+  it("選択を外したとき、フォーカスが失われていれば開いた行のボタンへ戻す", () => {
+    const visits = [makeVisit(0), makeVisit(1)];
+    const container = document.createElement("div");
+    container.innerHTML = `
+      <div data-visit-id="visit-1"><h3><button>サウナ 1</button></h3></div>
+      <input aria-label="検索" />`;
+    document.body.appendChild(container);
+    const { rerender } = renderHook(
+      ({ selectedId }: { selectedId: string | null }) => {
+        const list = useIncrementalList(visits, selectedId, 10, 10);
+        list.containerRef.current = container;
+      },
+      { initialProps: { selectedId: "visit-1" as string | null } }
+    );
+
+    rerender({ selectedId: null });
+    expect(document.activeElement).toBe(container.querySelector("button"));
+
+    // ほかの部品を操作中なら、フォーカスを奪わない
+    rerender({ selectedId: "visit-1" });
+    container.querySelector("input")!.focus();
+    rerender({ selectedId: null });
+    expect(document.activeElement).toBe(container.querySelector("input"));
+    container.remove();
+  });
 });

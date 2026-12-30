@@ -224,6 +224,19 @@ describe("useEditorState", () => {
     });
   });
 
+  describe("expandSidebar", () => {
+    it("折りたたんでいれば開き、開いていれば状態を変えないこと", () => {
+      const { result } = renderHook(() => useEditorState(false));
+      act(() => result.current.toggleSidebar());
+      act(() => result.current.expandSidebar());
+      expect(result.current.state.isSidebarExpanded).toBe(true);
+
+      const before = result.current.state;
+      act(() => result.current.expandSidebar());
+      expect(result.current.state).toBe(before);
+    });
+  });
+
   describe("toggleSidebar", () => {
     it("should toggle isSidebarExpanded", () => {
       const { result } = renderHook(() => useEditorState(false));

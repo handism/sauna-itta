@@ -22,7 +22,10 @@ interface BottomSheetProps {
   snapPosition: SheetSnapPosition;
   onSnapChange: (snap: SheetSnapPosition) => void;
   filteredCount?: number;
+  /** 最小の位置で、件数の代わりに出す施設名 */
   selectedVisitName?: string;
+  /** 中身の上に重ねる施設の詳細。開いている間、下の一覧は位置を保ったまま操作できなくする */
+  detail?: ReactNode;
   children: ReactNode;
 }
 
@@ -31,6 +34,7 @@ export function BottomSheet({
   onSnapChange,
   filteredCount,
   selectedVisitName,
+  detail,
   children,
 }: BottomSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -150,48 +154,33 @@ export function BottomSheet({
           <span className="bottom-sheet-handle-bar-container">
             <span className="bottom-sheet-handle" />
             {/*
-              件数は最小位置のときだけ出す。開いているときは一覧の見出しに「(N件)」があり、
-              同じ数字が 2 段続くうえ、限られたシートの高さを 1 行ぶん使ってしまう。
+              件数・施設名は最小位置のときだけ出す。開いているときは一覧の「(N件)」や詳細の見出しと
+              同じものが 2 段続くうえ、限られたシートの高さを 1 行ぶん使ってしまう。
             */}
-            {(snapPosition === "min" || selectedVisitName) && (
+            {snapPosition === "min" && (
               <span className="bottom-sheet-summary-badge">
-                {snapPosition === "min" && (
+                {selectedVisitName ? (
+                  <span className="summary-selected">{selectedVisitName}</span>
+                ) : (
                   <span className="summary-count">
                     <MapPin size={13} /> {filteredCount ?? 0}件表示中
-                  </span>
-                )}
-                {selectedVisitName && (
-                  <span className="summary-selected" title={selectedVisitName}>
-                    選択中: {selectedVisitName}
                   </span>
                 )}
               </span>
             )}
           </span>
         </button>
-        {selectedVisitName && snapPosition !== "min" && (
-          <button
-            type="button"
-            className="bottom-sheet-map-btn"
-            onClick={() => onSnapChange("min")}
-            title="シートを閉じて地図でピンを確認"
-            aria-label="シートを閉じて地図で選択中のピンを確認"
-          >
-            <MapPin size={13} /> 地図を見る
-          </button>
-        )}
       </div>
       {/*
         最小位置のシートは translateY で下へずらしているだけで、中身は下部ナビの裏から
         画面外に残る。inert でフォーカス・読み上げの対象から外し、見えない一覧へ Tab で
         入り込まないようにする（見た目の非表示は bottom-sheet.css が担う）。
       */}
-      <div
-        className="bottom-sheet-content"
-        id="bottom-sheet-content"
-        inert={snapPosition === "min"}
-      >
-        {children}
+      <div className="panel-body" id="bottom-sheet-content" inert={snapPosition === "min"}>
+        <div className="bottom-sheet-content" inert={Boolean(detail)}>
+          {children}
+        </div>
+        {detail}
       </div>
     </div>
   );
