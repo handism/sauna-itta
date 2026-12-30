@@ -31,6 +31,13 @@ export function getCoveredHeight(map: LeafletMap): number {
   return covered;
 }
 
+/** 右上の操作ボタンの下端（地図の上端から、px）。まだ描画されていなければ 0 を返す */
+export function getControlsBottom(map: LeafletMap): number {
+  const controls = document.querySelector(".map-top-right-controls");
+  if (!controls) return 0;
+  return controls.getBoundingClientRect().bottom - map.getContainer().getBoundingClientRect().top;
+}
+
 /**
  * ボトムシートが止まったときに見えている高さ。bottom-sheet.css の
  * `.bottom-sheet--min` / `--half` と揃えること（mapInsets.test.ts が検査する）。
@@ -70,10 +77,7 @@ function getVisibleRange(map: LeafletMap): { top: number; bottom: number } {
   }
   const bottom = containerRect.height - navHeight - sheetHeight;
 
-  const controls = document.querySelector(".map-top-right-controls");
-  const controlsBottom = controls
-    ? controls.getBoundingClientRect().bottom - containerRect.top
-    : 0;
+  const controlsBottom = getControlsBottom(map);
   const top = bottom - controlsBottom >= MIN_VISIBLE_HEIGHT ? controlsBottom : 0;
 
   return { top, bottom };

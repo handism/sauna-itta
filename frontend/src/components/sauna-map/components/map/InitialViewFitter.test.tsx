@@ -68,6 +68,17 @@ describe("InitialViewFitter", () => {
     expect(mockMap.fitBounds.mock.calls[0][1].paddingBottomRight).toEqual([48, 48 + 120]);
   });
 
+  it("右上の操作ボタンの下端までを上の余白に足し、北の端のピンがボタンと重ならないようにする", () => {
+    const controls = document.createElement("div");
+    controls.className = "map-top-right-controls";
+    controls.getBoundingClientRect = () => rect(188, 16, 396, 64);
+    document.body.appendChild(controls);
+
+    render(<InitialViewFitter visits={visits} />);
+
+    expect(mockMap.fitBounds.mock.calls[0][1].paddingTopLeft).toEqual([48, 48 + 64]);
+  });
+
   it("ディープリンクで別の地点へ移動する予定があるときは合わせない", () => {
     const { rerender } = render(<InitialViewFitter visits={visits} skip />);
     rerender(<InitialViewFitter visits={visits} />);

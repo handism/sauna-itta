@@ -367,13 +367,6 @@
   min-width: 0;
 }
 
-.search-row .bounds-toggle-btn {
-  flex: 0 0 auto;
-  white-space: nowrap;
-  padding: 0.45rem 0.65rem;
-  font-size: var(--text-xs);
-}
-
 .controls-row {
   display: flex;
   align-items: center;
@@ -467,8 +460,36 @@
   font-size: var(--text-md);
 }
 
-.filters-panel-body .bounds-toggle-btn--full {
+/* 上の select と幅・高さ・枠を揃える。行全体を押せるよう label を枠にする */
+.filters-panel-body .form-group .bounds-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   min-height: 40px;
+  margin-bottom: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--input-bg);
+  font-size: var(--text-md);
+  opacity: 1;
+  cursor: pointer;
+}
+
+.filters-panel-body .form-group .bounds-toggle:hover {
+  background: var(--overlay-hover);
+}
+
+.filters-panel-body .form-group .bounds-toggle:has(:checked) {
+  border-color: var(--primary);
+}
+
+.bounds-toggle input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+  cursor: inherit;
 }
 
 .filters-panel-footer {
@@ -580,35 +601,6 @@
   opacity: 1;
   font-weight: 600;
   box-shadow: 0 4px 14px var(--primary-glow);
-}
-
-.bounds-toggle-btn {
-  border: 1px solid var(--glass-border);
-  background: var(--input-bg);
-  color: var(--foreground);
-  opacity: 0.95;
-  padding: 0.4rem 0.65rem;
-  font-size: var(--text-xs);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.25s ease;
-  font-weight: 600;
-}
-
-.bounds-toggle-btn:hover {
-  opacity: 1;
-  background: var(--glass-hover);
-  border-color: rgba(59, 130, 246, 0.4);
-}
-
-.bounds-toggle-btn.is-active {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.25), rgba(37, 99, 235, 0.35));
-  color: #60a5fa;
-  border-color: #3b82f6;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25);
-  opacity: 1;
-  font-weight: 600;
 }
 
 /* Quick Sort Dropdown */
@@ -849,8 +841,7 @@
 
 /* Light Theme overrides for list controls */
 .light-theme .view-mode-btn:not(.is-active),
-.light-theme .status-tab:not(.is-active),
-.light-theme .bounds-toggle-btn:not(.is-active) {
+.light-theme .status-tab:not(.is-active) {
   color: #1e293b;
   opacity: 0.95;
   font-weight: 600;
@@ -930,7 +921,6 @@
   }
 
   .status-tab,
-  .bounds-toggle-btn,
   .view-mode-btn,
   .chip-btn,
   .sauna-compact-toggle {
@@ -959,6 +949,10 @@
     background: var(--overlay-subtle);
     border-color: var(--glass-border);
     color: var(--foreground);
+  }
+
+  .filters-panel-body .form-group .bounds-toggle {
+    min-height: 44px;
   }
 
   /* 32px 固定の指定を上書きするため !important 側に合わせる */

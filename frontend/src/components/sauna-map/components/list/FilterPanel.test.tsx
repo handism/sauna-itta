@@ -66,7 +66,7 @@ describe("FilterPanel Component", () => {
     expect(setFilters).toHaveBeenCalled();
   });
 
-  it("表示エリア内のみ表示ボタンを押すと filterByBounds が切り替わること", () => {
+  it("表示エリアのチェックを切り替えると filterByBounds だけが変わること", () => {
     const setFilters = vi.fn();
     render(
       <FilterPanel
@@ -79,10 +79,14 @@ describe("FilterPanel Component", () => {
       />
     );
 
-    const button = screen.getByText(/地図の表示エリア内のみ表示/i);
-    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("checkbox", { name: "地図の表示エリア内のみ表示" }));
 
-    expect(setFilters).toHaveBeenCalled();
+    const update = setFilters.mock.calls[0][0];
+    expect(update({ ...defaultFilters, search: "東京" })).toEqual({
+      ...defaultFilters,
+      search: "東京",
+      filterByBounds: true,
+    });
   });
 
   it("最低満足度がラベルから参照でき、表示エリアがグループとして公開されること", () => {
@@ -99,12 +103,7 @@ describe("FilterPanel Component", () => {
 
     expect(screen.getByLabelText("最低満足度")).toBe(screen.getByRole("combobox", { name: "最低満足度" }));
     expect(screen.getByRole("group", { name: "表示エリア" })).toBeDefined();
-    expect(
-      screen
-        .getByText(/地図の表示エリア内のみ表示/i)
-        .closest("button")
-        ?.getAttribute("aria-pressed")
-    ).toBe("false");
+    expect(screen.getByRole("checkbox", { name: "地図の表示エリア内のみ表示" })).toHaveProperty("checked", false);
   });
 
   it("地域とタグを全候補から選び、他の条件を保持する", () => {
