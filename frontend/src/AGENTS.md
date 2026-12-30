@@ -44,7 +44,7 @@
 - `.form-section-title` は `--text-lg`・`--foreground`。`details` の summary もモバイル 44px 以上。
 - クラスタの色は件数で変えない（大きさだけ）。`.sauna-marker-badges` は `align-items: flex-start`、ピルは `--marker-pill-*`。3回以上のピン（`FREQUENT_VISIT_MIN_COUNT`）は `.sauna-marker--frequent`（40px）で、大きさを変えたら `markerIcon.ts` の `iconSize` / `iconAnchor` / `popupAnchor` も揃える。
 - `.map-zoom-control` は＋／−を1つのピルにし、モバイルでも出す（WCAG 2.5.1）。
-- **地図タイル**: `--map-filter` は `.leaflet-container .dark-map-tiles img.leaflet-tile` に掛ける（レイヤーに掛けない）。同セレクタでタイルを `257px !important` にして重ね、`mix-blend-mode: normal`。ダークは反転＋`saturate(20%)`、ライトは反転せず `saturate(45%)` 程度。
+- **地図タイル**: `--map-filter` は `.leaflet-container .dark-map-tiles img.leaflet-tile` に掛ける（レイヤーに掛けない）。同セレクタでタイルを `257px !important` にして重ね、`mix-blend-mode: normal`。ダークは反転＋`saturate(20%)`、ライトは反転せず `saturate(45%)` 程度。どちらも `contrast()` を下げてピンより目立たせない（弱めすぎると地名が読めないので、変えたら広域と街なかの両方を実ブラウザで見る）。
 - OSM の帰属表示を隠さない。モバイルは `.map-wrapper:has(.bottom-sheet--min / --half)` で `.leaflet-bottom` を持ち上げているので、シート（54px / 60vh）や下部ナビ（56px）の高さを変えたら揃える。
 - ヒートマップ: `.heatmapLevel1` は空のマスとはっきり区別する。`.heatmapWeekdays` の `contain: size` と `.heatmapWeek` の `grid-template-columns: minmax(0, 1fr)` を外さない。
 - `calendar.css` の色はアプリのトークンから取り、選択日は薄い面＋枠線。`.react-calendar button { font-family: inherit; }` を維持し、曜日に `text-transform: uppercase` を付けない。

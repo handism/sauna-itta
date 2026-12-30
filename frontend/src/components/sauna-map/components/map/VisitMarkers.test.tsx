@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import L from "leaflet";
 import { MapContainer } from "react-leaflet";
-import { areVisitMarkersPropsEqual, createCustomClusterIcon, VisitMarkers } from "./VisitMarkers";
+import { areVisitMarkersPropsEqual, createCustomClusterIcon, getClusterRadius, VisitMarkers } from "./VisitMarkers";
 import { SaunaVisit } from "../../types";
 import { getSaunaIcon } from "../common/markerIcon";
 
@@ -49,6 +49,20 @@ describe("createCustomClusterIcon", () => {
       getAllChildMarkers: () => [visited, visited],
     });
     expect(visitedOnly.options.html).not.toContain("sauna-cluster-wishlist");
+  });
+});
+
+describe("getClusterRadius", () => {
+  /** 整数へ丸めたズームで計算されるため、ズーム n.5 では画面上の間隔が 2^-0.5 倍に縮む */
+  const WORST_SCALE = Math.SQRT1_2;
+  const SMALLEST_CLUSTER = 42;
+
+  it.each([4, 5, 6, 10, 18])("ズーム %i で間隔が最も縮んでも、クラスタの直径を下回らないこと", (zoom) => {
+    expect(getClusterRadius(zoom) * WORST_SCALE).toBeGreaterThan(SMALLEST_CLUSTER);
+  });
+
+  it("日本全体が入るズームでは、地方の区別が残るよう範囲を控えめにすること", () => {
+    expect(getClusterRadius(5)).toBeLessThan(getClusterRadius(6));
   });
 });
 

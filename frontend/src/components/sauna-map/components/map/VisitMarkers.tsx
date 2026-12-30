@@ -22,6 +22,15 @@ interface MarkerClusterLike {
   getAllChildMarkers?(): L.Marker[];
 }
 
+/**
+ * クラスタにまとめる範囲（px）。
+ *
+ * markercluster は整数に丸めたズームで計算するため、zoomSnap 0.25 の小数ズームでは画面上の間隔が
+ * 最大で約 0.7 倍に縮む。クラスタの直径（42〜50px）と同じ 50px だと、丸どうしが重なって件数が読めない。
+ * 日本全体が 1 画面に入るズームでは、広げすぎると地方の区別まで無くなるため控えめにする。
+ */
+export const getClusterRadius = (zoom: number) => (zoom <= 5 ? 66 : 80);
+
 const clusterIconCache = new Map<string, L.DivIcon>();
 
 const hasWishlistMarker = (cluster: MarkerClusterLike) =>
@@ -149,7 +158,7 @@ function VisitMarkersComponent({
         clusterLabel={getClusterLabel}
         spiderfyOnMaxZoom={true}
         showCoverageOnHover={false}
-        maxClusterRadius={50}
+        maxClusterRadius={getClusterRadius}
       >
         {normalVisits.map(renderMarker)}
       </MarkerClusterGroup>
