@@ -30,3 +30,40 @@ export function getCoveredHeight(map: LeafletMap): number {
   if (covered <= 0 || covered >= containerRect.height / 2) return 0;
   return covered;
 }
+
+/**
+ * ボトムシートが止まったときに見えている高さ。bottom-sheet.css の
+ * `.bottom-sheet--min` / `--half` と揃えること（mapInsets.test.ts が検査する）。
+ */
+export const SHEET_MIN_VISIBLE_PX = 54;
+export const SHEET_HALF_VISIBLE_RATIO = 0.6;
+/** 見えている範囲がこれより狭いときは、右上の操作ボタンの裏にも置けるものとして扱う */
+const MIN_VISIBLE_HEIGHT = 80;
+
+/**
+ * モバイルで、右上の操作ボタンとボトムシートに挟まれた「見えている範囲」の中央の y 座標
+ * （地図の上端から、px）。記録を選んだときにピンを置く高さに使う。
+ *
+ * 選択と同時にシートも動き始めるため、シートの上端は実測せず（途中の位置になる）、
+ * スナップ位置のクラスから止まった後の高さを求める。
+ */
+export function getVisibleCenterY(map: LeafletMap): number {
+  const containerRect = map.getContainer().getBoundingClientRect();
+  const navHeight = document.querySelector<HTMLElement>(".mobile-nav-bar")?.offsetHeight ?? 0;
+  const sheet = document.querySelector(".bottom-sheet");
+  let sheetHeight = 0;
+  if (sheet) {
+    sheetHeight = sheet.classList.contains("bottom-sheet--half")
+      ? window.innerHeight * SHEET_HALF_VISIBLE_RATIO
+      : SHEET_MIN_VISIBLE_PX;
+  }
+  const bottom = containerRect.height - navHeight - sheetHeight;
+
+  const controls = document.querySelector(".map-top-right-controls");
+  const controlsBottom = controls
+    ? controls.getBoundingClientRect().bottom - containerRect.top
+    : 0;
+  const top = bottom - controlsBottom >= MIN_VISIBLE_HEIGHT ? controlsBottom : 0;
+
+  return (top + bottom) / 2;
+}

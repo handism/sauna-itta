@@ -10,6 +10,7 @@ export function FormHeader({
   editingId,
   selectedLocation,
   attentionKey = 0,
+  isMobile = false,
 }: {
   editingId: string | null;
   selectedLocation: { lat: number; lng: number } | null;
@@ -18,6 +19,8 @@ export function FormHeader({
    * アニメーションをやり直す（同じ要素のままだと 2 回目以降は動かない）。
    */
   attentionKey?: number;
+  /** 地図の操作を「タップ」と案内する（未選択の間はモバイルではフォームを出さない） */
+  isMobile?: boolean;
 }) {
   return (
     <>
@@ -38,7 +41,7 @@ export function FormHeader({
         >
           {selectedLocation ? (
             <>
-              <CheckCircle2 size={16} aria-hidden="true" /> 場所を選択しました（地図をクリックで変更）
+              <CheckCircle2 size={16} aria-hidden="true" /> 場所を選択しました（地図を{isMobile ? "タップ" : "クリック"}で変更）
             </>
           ) : (
             <>
@@ -58,7 +61,7 @@ export function LocationSearchField({
 }) {
   return (
     <div className="form-group">
-      <label htmlFor="visit-location-search">場所・施設名を検索（任意）</label>
+      <label htmlFor="visit-location-search">場所・施設名を検索</label>
       <LocationSearchInput
         inputId="visit-location-search"
         onSelectLocation={onSelectLocation}

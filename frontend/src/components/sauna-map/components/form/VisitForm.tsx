@@ -21,6 +21,7 @@ import {
   useSaunaEditorActions,
   useSaunaEditorForm,
   useSaunaMapActions,
+  useSaunaViewport,
   useVisitsData,
 } from "../../context";
 import { getTagSuggestions, PRESET_TAGS } from "../../utils/visitStats";
@@ -53,6 +54,7 @@ export interface VisitFormViewProps {
   saving?: boolean;
   /** タグ欄の候補。省略時はプリセットだけを出す */
   suggestedTags?: readonly string[];
+  isMobile?: boolean;
 }
 
 export function VisitFormView({
@@ -72,6 +74,7 @@ export function VisitFormView({
   imageUploading,
   saving = false,
   suggestedTags = PRESET_TAGS,
+  isMobile = false,
 }: VisitFormViewProps) {
   const historyCount = editingId ? Math.max(1, historyEntries.length) : 0;
   const formRef = useRef<HTMLFormElement>(null);
@@ -128,6 +131,7 @@ export function VisitFormView({
         editingId={editingId}
         selectedLocation={selectedLocation}
         attentionKey={locationAttention}
+        isMobile={isMobile}
       />
 
       {/*
@@ -258,6 +262,7 @@ export function VisitForm() {
   // 記録が変わったとき以外は再レンダリングされない
   const { visits } = useVisitsData();
   const suggestedTags = useMemo(() => getTagSuggestions(visits), [visits]);
+  const { isMobile } = useSaunaViewport();
   useAreaFromLocation(selectedLocation, !editingId && form.area.trim() === "", setForm);
 
   return (
@@ -278,6 +283,7 @@ export function VisitForm() {
       imageUploading={imageUploading}
       saving={saving}
       suggestedTags={suggestedTags}
+      isMobile={isMobile}
     />
   );
 }

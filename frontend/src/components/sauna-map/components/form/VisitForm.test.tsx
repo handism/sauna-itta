@@ -239,6 +239,10 @@ describe("VisitFormView", () => {
 
     rerender(<VisitFormView {...defaultProps} editingId={null} />);
     expect(document.querySelector(".location-status")).toHaveClass("is-selected");
+    expect(document.querySelector(".location-status")).toHaveTextContent("地図をクリックで変更");
+
+    rerender(<VisitFormView {...defaultProps} editingId={null} isMobile />);
+    expect(document.querySelector(".location-status")).toHaveTextContent("地図をタップで変更");
   });
 
   it("開いたとき・編集対象が変わったときにスクロール位置を先頭へ戻すこと", () => {

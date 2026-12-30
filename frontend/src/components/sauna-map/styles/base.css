@@ -28,6 +28,8 @@
   --water-glow: rgba(0, 210, 255, 0.38);
   --accent-wishlist: #10b981;
   --accent-wishlist-deep: #34d399;
+  /* 文字色に使う側。--accent-wishlist は白地で約 2.5:1 しかなく、文字には薄すぎる */
+  --accent-wishlist-text: #10b981;
   --wishlist-glow: rgba(16, 185, 129, 0.35);
   --accent-insight: #a78bfa;
   --star-color: #fbbf24;
@@ -178,11 +180,13 @@
   --accent-water-deep: #0369a1;
   --water-glow: rgba(2, 132, 199, 0.3);
   /*
-   * wishlist 系は両テーマ共通。地図の行きたいピン（グラデーションの面）に白い星を載せるため、
+   * wishlist 系の面の色は両テーマ共通。地図の行きたいピン（グラデーションの面）に白い星を載せるため、
    * 両テーマで同じ明るさに保つ。
    */
   --accent-wishlist: #10b981;
   --accent-wishlist-deep: #34d399;
+  /* 面と違い、文字は白地で 4.5:1 を満たす濃さにする */
+  --accent-wishlist-text: #047857;
   --wishlist-glow: rgba(16, 185, 129, 0.35);
   --accent-insight: #6d28d9;
   /* #fbbf24 は白地でコントラスト約 1.8:1 しかなく、星の塗り分けが読めない */

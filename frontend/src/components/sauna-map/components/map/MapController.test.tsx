@@ -64,46 +64,6 @@ describe("MapController", () => {
     );
   });
 
-  it("applies the mobile offset at zoom 13 (twice the zoom 14 offset)", () => {
-    mockMap.getZoom.mockReturnValue(10);
-    vi.spyOn(motion, "prefersReducedMotion").mockReturnValue(false);
-
-    render(<MapController target={{ lat: 35.0, lng: 139.0 }} isMobile={true} />);
-
-    expect(mockMap.flyTo).toHaveBeenCalledWith(
-      [35.0 - 0.009, 139.0],
-      13,
-      { animate: true, duration: 1.2 }
-    );
-  });
-
-  it("applies correct mobile offset for zoom 14", () => {
-    mockMap.getZoom.mockReturnValue(14);
-    vi.spyOn(motion, "prefersReducedMotion").mockReturnValue(false);
-
-    render(<MapController target={{ lat: 35.0, lng: 139.0 }} isMobile={true} />);
-
-    // latOffset at zoom 14 is 0.0045
-    expect(mockMap.flyTo).toHaveBeenCalledWith(
-      [35.0 - 0.0045, 139.0],
-      14,
-      { animate: true, duration: 1.2 }
-    );
-  });
-
-  it("halves the mobile offset at zoom 15", () => {
-    mockMap.getZoom.mockReturnValue(15);
-    vi.spyOn(motion, "prefersReducedMotion").mockReturnValue(false);
-
-    render(<MapController target={{ lat: 35.0, lng: 139.0 }} isMobile={true} />);
-
-    expect(mockMap.flyTo).toHaveBeenCalledWith(
-      [35.0 - 0.00225, 139.0],
-      15,
-      { animate: true, duration: 1.2 }
-    );
-  });
-
   it("respects prefersReducedMotion to disable animations", () => {
     mockMap.getZoom.mockReturnValue(14);
     vi.spyOn(motion, "prefersReducedMotion").mockReturnValue(true);
@@ -133,8 +93,8 @@ describe("MapController", () => {
 
       const container = document.createElement("div");
       container.getBoundingClientRect = () => rect(0, 1440);
-      const subtract = vi.fn(([dx, dy]: [number, number]) => ({ x: 1000 - dx, y: 500 - dy }));
-      project = vi.fn(() => ({ x: 1000, y: 500, subtract }));
+      const add = vi.fn(([dx, dy]: [number, number]) => ({ x: 1000 + dx, y: 500 + dy }));
+      project = vi.fn(() => ({ x: 1000, y: 500, add }));
       unproject = vi.fn(() => ({ lat: 35.0, lng: 138.9 }));
       Object.assign(mockMap, { getContainer: () => container, project, unproject });
       mockMap.getZoom.mockReturnValue(14);
@@ -162,10 +122,20 @@ describe("MapController", () => {
       expect(mockMap.flyTo).toHaveBeenCalledWith([35.0, 139.0], 14, { animate: true, duration: 1.2 });
     });
 
-    it("モバイルではサイドバーの幅を見ない", () => {
+    it("モバイルではサイドバーの幅を見ず、シートに覆われていない範囲の中央へ縦にずらす", () => {
+      const sheet = document.createElement("div");
+      sheet.className = "bottom-sheet bottom-sheet--half";
+      document.body.appendChild(sheet);
+      vi.stubGlobal("innerHeight", 800);
+
       render(<MapController target={{ lat: 35.0, lng: 139.0 }} isMobile />);
 
-      expect(project).not.toHaveBeenCalled();
+      // 見えているのは上の 320px（800 - 60vh）。中央の 160px に置くには中心を 240px 下へずらす
+      expect(unproject).toHaveBeenCalledWith({ x: 1000, y: 500 + 240 }, 14);
+      expect(mockMap.flyTo).toHaveBeenCalledWith([35.0, 138.9], 14, { animate: true, duration: 1.2 });
+
+      sheet.remove();
+      vi.unstubAllGlobals();
     });
   });
 });

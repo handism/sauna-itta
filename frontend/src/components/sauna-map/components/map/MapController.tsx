@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useMap } from "react-leaflet";
 import { LatLng } from "../../types";
 import { prefersReducedMotion } from "../../utils/motion";
-import { getCoveredWidth } from "./mapInsets";
+import { getCoveredWidth, getVisibleCenterY } from "./mapInsets";
 
 /**
  * 記録を選んだときに寄るズーム。14 以上（街区）まで寄ると周りに他の記録が 1 件も無く、
@@ -27,16 +27,20 @@ export function MapController({ target, isMobile = false }: MapControllerProps) 
     const currentZoom = map.getZoom();
     const nextZoom = Math.max(currentZoom, SELECT_ZOOM);
 
-    // モバイル表示の際、下部のBottomSheetに隠れないよう緯度を少し南へオフセット（マーカーを画面上寄りに表示）。
-    // 同じ画面上の距離にするため、ズームが 1 段上がるごとに半分にする（ズーム 14 で 0.0045）
-    const latOffset = isMobile ? 0.0045 * Math.pow(2, 14 - nextZoom) : 0;
-    let targetCenter: [number, number] = [target.lat - latOffset, target.lng];
+    // 地図の中心を、マーカーから見て何 px ずらすか。覆われていない領域の中央にマーカーを置く
+    let shift: [number, number] = [0, 0];
+    if (isMobile) {
+      // 上はボタン、下はボトムシートと下部ナビに覆われる
+      const containerHeight = map.getContainer().getBoundingClientRect().height;
+      shift = [0, containerHeight / 2 - getVisibleCenterY(map)];
+    } else {
+      // 左はサイドバーに覆われる
+      shift = [-getCoveredWidth(map) / 2, 0];
+    }
 
-    // デスクトップでは、サイドバーに覆われていない領域の中央にマーカーが来るよう、
-    // 地図の中心を覆われた幅の半分だけ左へずらす
-    const coveredWidth = isMobile ? 0 : getCoveredWidth(map);
-    if (coveredWidth > 0) {
-      const point = map.project([target.lat, target.lng], nextZoom).subtract([coveredWidth / 2, 0]);
+    let targetCenter: [number, number] = [target.lat, target.lng];
+    if (shift[0] !== 0 || shift[1] !== 0) {
+      const point = map.project(targetCenter, nextZoom).add(shift);
       const shifted = map.unproject(point, nextZoom);
       targetCenter = [shifted.lat, shifted.lng];
     }
