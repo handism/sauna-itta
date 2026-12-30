@@ -264,6 +264,23 @@ describe("CSS デザイントークンの規約", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("選択中・ホバーの印に --primary の塗りを使わないこと（塗りは主役の操作だけ）", () => {
+    /** 塗りの主役の操作そのもの。ホバーでも塗りのまま明るくする */
+    const PRIMARY_ACTIONS = [".sidebar-action-btn--primary"];
+
+    const offenders = allStyleFiles.flatMap(({ file, css }) =>
+      [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter(([, selector]) => /\.is-active|\.is-selected|aria-pressed="true"|:hover/.test(selector))
+        // color-mix で薄めた面は対象外
+        .filter(([, , body]) => /background(?:-color)?:\s*(?:linear-gradient\([^;(]*)?var\(--primary\)/.test(body))
+        .map(([, selector]) => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " "))
+        .filter((selector) => !PRIMARY_ACTIONS.some((action) => selector.includes(action)))
+        .map((selector) => `${file}: ${selector}`)
+    );
+
+    expect(offenders).toEqual([]);
+  });
+
   it("max-width のブレークポイントはモバイル境界（767px）か、理由のある内容幅だけであること", () => {
     // 画面ごとに境界がずれると、同じ幅でも片方だけモバイル表示（44px ターゲット）になる
     const CONTENT_BREAKPOINTS: Record<string, string> = {

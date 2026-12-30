@@ -64,7 +64,7 @@ export function MonthVisitList({ month, entries, pickedDay, onClearPickedDay }: 
               )}
               <Link
                 href={`/?id=${visit.id}`}
-                className={`${styles.mapJumpLink} ${styles.mapJumpLinkQuiet}`}
+                className={styles.mapJumpLink}
                 aria-label={`${visit.name}を地図で見る`}
                 title={`${visit.name}を地図で見る`}
               >

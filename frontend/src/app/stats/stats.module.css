@@ -430,6 +430,7 @@
   flex-shrink: 0;
 }
 
+/* 「地図で見る」は記録へ移る脇役の操作で、ランキングでは行ごとに並ぶ。塗ると施設名より目立つため枠線にする */
 .mapJumpLink {
   display: inline-flex;
   align-items: center;
@@ -439,45 +440,20 @@
   font-size: var(--text-xs);
   font-weight: 600;
   text-decoration: none;
-  color: var(--text-on-primary);
-  background: linear-gradient(135deg, var(--primary) 0%, var(--accent-sauna) 100%);
-  border: 1px solid var(--primary);
-  box-shadow: 0 2px 8px var(--primary-glow);
-  transition: all 0.2s ease;
+  color: var(--foreground);
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  transition: background var(--transition-fast), border-color var(--transition-fast);
   white-space: nowrap;
 }
 
-.mapJumpLink:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.08);
-}
-
-/*
- * ランキングの各行に並ぶ「地図で見る」。塗りのボタンが 5 つ並ぶと施設名より目立つため、
- * 枠線だけの控えめな見た目にし、ホバー・フォーカスしたときだけ塗る。
- */
-.mapJumpLinkQuiet {
-  color: var(--foreground);
-  background: transparent;
-  border-color: var(--glass-border);
-  box-shadow: none;
-}
-
-.mapJumpLinkQuiet svg {
+.mapJumpLink svg {
   color: var(--primary);
 }
 
-.mapJumpLinkQuiet:hover,
-.mapJumpLinkQuiet:focus-visible {
-  color: var(--text-on-primary);
-  background: linear-gradient(135deg, var(--primary) 0%, var(--accent-sauna) 100%);
+.mapJumpLink:hover {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
   border-color: var(--primary);
-  filter: none;
-}
-
-.mapJumpLinkQuiet:hover svg,
-.mapJumpLinkQuiet:focus-visible svg {
-  color: inherit;
 }
 
 .topSaunaMetaRow {
