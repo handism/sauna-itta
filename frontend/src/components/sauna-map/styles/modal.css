@@ -229,15 +229,6 @@
   background: var(--primary-glow);
 }
 
-.bounds-toggle-btn--full {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  width: 100%;
-  min-height: 44px;
-}
-
 .image-lightbox-overlay {
   position: fixed;
   inset: 0;

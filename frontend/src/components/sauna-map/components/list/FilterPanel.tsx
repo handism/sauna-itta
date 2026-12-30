@@ -1,8 +1,7 @@
 import { Dispatch, SetStateAction, useMemo } from "react";
-import { Map, ChevronUp, RotateCcw } from "lucide-react";
+import { ChevronUp, RotateCcw } from "lucide-react";
 import { SaunaVisit, VisitFilters } from "../../types";
 import { getPopularAreas, getPopularTags } from "../../utils";
-import { cx } from "../../utils/classNames";
 
 const MIN_RATING_OPTIONS = [
   { value: 0, label: "指定なし" },
@@ -119,24 +118,22 @@ export function FilterPanel({
         </div>
 
         <div className="form-group">
-          {/* 対象がボタンのため label ではなくグループラベルとして関連付ける */}
           <span className="filters-label form-group-label" id="filter-bounds-label">
             表示エリア
           </span>
           <div role="group" aria-labelledby="filter-bounds-label">
-            <button
-              type="button"
-              className={cx("btn bounds-toggle-btn bounds-toggle-btn--full", filters.filterByBounds && "is-active")}
-              aria-pressed={filters.filterByBounds}
-              onClick={() =>
-                setFilters((prev) => ({
-                  ...prev,
-                  filterByBounds: !prev.filterByBounds,
-                }))
-              }
-            >
-              <Map size={15} aria-hidden="true" /> 地図の表示エリア内のみ表示
-            </button>
+            {/* オン・オフの条件なので、押すと何かが起きるボタンではなくチェックボックスで見せる */}
+            <label className="bounds-toggle">
+              <input
+                type="checkbox"
+                checked={filters.filterByBounds ?? false}
+                onChange={(e) => {
+                  const filterByBounds = e.target.checked;
+                  setFilters((prev) => ({ ...prev, filterByBounds }));
+                }}
+              />
+              地図の表示エリア内のみ表示
+            </label>
           </div>
         </div>
       </div>

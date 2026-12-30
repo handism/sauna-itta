@@ -29,7 +29,7 @@
 - `VisitList` / `VisitForm` / `DesktopSidebar` / `ShareModal` は Context から集めて `*View` へ渡すだけのコンテナ。`Partial<...ViewProps>` で props を上書きする方式を復活させない。テストは `*View` を描画する。
 - PC（`DesktopSidebar`）とモバイル（`BottomSheet` / `MobileNavBar`）の責務を分ける。`MOBILE_BREAKPOINT = 768` は「768px 未満がモバイル」で、CSS は `max-width: 767px` / `min-width: 768px`。
 - ボトムシートの1段移動（タップ・↑↓・フリック）は `SNAP_ORDER` / `stepSnap()` に集約し、端では `onSnapChange` を呼ばない。選択中の施設があれば、シート上部のバッジからワンタップで最小化できる。
-- 有効な絞り込み条件は `QuickFilterChips` に並べ、個別に解除できるようにする。クイックフィルターは満足度4以上と最頻の地域・タグを各1件だけ出し、「地域・タグ」の詳細フィルターで全地域・全タグを名前付きの select から選べる。候補に無い選択済みの値も消さない。
+- 有効な絞り込み条件は `QuickFilterChips` に並べ、個別に解除できるようにする。クイックフィルターは満足度4以上と最頻の地域・タグを各1件だけ出し、「地域・タグ」の詳細フィルターで全地域・全タグを名前付きの select から選べる。候補に無い選択済みの値も消さない。表示エリアの絞り込みはチェックボックス（`.bounds-toggle`）にする。
 - `components/common/` は1ファイル1コンポーネントで、利用側は個別ファイルから import する（`common/index.ts` は地図専用モジュールも再エクスポートするため一覧・フォームから経由しない）。
 - `VisitCompactItem` / `VisitCardItem` は `components/list/visitItem.ts` の `VisitItemProps` / `areVisitItemPropsEqual` を共有する。
 - テーマは `hooks/useTheme.ts` の1本。静的プリレンダリングされる統計ページは `useTheme({ deferred: true })` で始め、クライアント初期化と同時に `syncFromStorage()` を呼ぶ（ちらつき防止）。
@@ -83,7 +83,7 @@
 - **地点検索（公共 Nominatim の利用方針）**: `LocationSearchInput` は検索ボタンか Enter でだけ `searchLocation()` を呼ぶ（デバウンス検索にしない）。1秒のクールダウンと同一語句のキャッシュを維持し、`User-Agent` は付けない（禁止ヘッダ）。`AbortError` だけ空配列にし、他の失敗は再送出する。応答は `NominatimRawResultSchema` で検証し、座標が不正な結果を除く。
 
 ### 地図
-- `InitialViewFitter` は最初の読み込み時に1回だけ、絞り込み前の全件へ `fitBounds` する（覆われた分は `mapInsets.ts` の `getCoveredWidth()` / `getCoveredHeight()`。ディープリンクで移動する予定なら `skip`）。`MapContainer` は `zoomSnap={0.25}`。
+- `InitialViewFitter` は最初の読み込み時に1回だけ、絞り込み前の全件へ `fitBounds` する（覆われた分は `mapInsets.ts` の `getCoveredWidth()` / `getCoveredHeight()` / `getControlsBottom()`。ディープリンクで移動する予定なら `skip`）。`MapContainer` は `zoomSnap={0.25}`。
 - `VisitMarkers` は選択中・編集中だけクラスタの外に置く。行きたいを含むクラスタは `isWishlistIcon()` で判定して緑の星（`.sauna-cluster-wishlist`）を付け、キャッシュキーにも含める。`areVisitMarkersPropsEqual` は記録を参照で比べる（`id`・座標だけだと編集が反映されない）。
 - クラスタは自前の `MarkerClusterGroup.tsx`（`leaflet.markercluster` 2 を `@react-leaflet/core` で包む）を使い、`react-leaflet-cluster` を戻さない（1.x のグローバル前提）。読み上げ名は `getClusterLabel()` を `clusterLabel` に渡す（既定は英語。`MarkerClusterGroup.test.tsx`）。
 - 選択時は `SELECT_ZOOM`（13）まで寄せる（拡大済みなら縮小しない）。モバイルは右上の操作ボタンとシートに挟まれた範囲の中央（`mapInsets.ts` の `getVisibleCenterY()`。シートは移動中なので実測せずスナップ位置のクラスから求める。高さは `mapInsets.test.ts` が CSS と照合）に置く。デスクトップはサイドバーが覆う幅の半分だけ中心をずらす（折りたたみ中・モバイル・半分以上覆う狭い画面は除く）。
