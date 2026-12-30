@@ -128,9 +128,22 @@ describe("VisitCompactItem の操作", () => {
   });
 
   it("行に訪問回数と最終訪問日を表示すること", () => {
-    render(<VisitCompactItem {...compactProps} />);
+    const { container } = render(<VisitCompactItem {...compactProps} />);
 
-    expect(screen.getByText("2回 · 最終 2026/7/24")).toBeInTheDocument();
+    const visits = container.querySelector(".sauna-compact-visits");
+    expect(visits).toHaveTextContent(/^2回 · 最終 2026\/7\/24$/);
+    // モバイルで画面から省くのは「最終」だけで、回数は残す
+    expect(visits?.querySelectorAll(".sauna-compact-mobile-hidden")).toHaveLength(1);
+  });
+
+  it("1 回だけの記録は、モバイルで回数も画面から省く（読み上げには残す）", () => {
+    const { container } = render(
+      <VisitCompactItem {...compactProps} visit={{ ...mockVisit, visitCount: 1, history: undefined }} />
+    );
+
+    const visits = container.querySelector(".sauna-compact-visits");
+    expect(visits).toHaveTextContent(/^1回 · 最終 2026\/7\/24$/);
+    expect(visits?.querySelectorAll(".sauna-compact-mobile-hidden")).toHaveLength(2);
   });
 
   it("行きたい記録は訪問回数・日付を出さず、状態を星と同じ右側の位置に出すこと", () => {
@@ -145,7 +158,7 @@ describe("VisitCompactItem の操作", () => {
     const meta = container.querySelector(".sauna-compact-meta");
     expect(meta).toHaveTextContent(/^東京$/);
     expect(container.querySelector(".sauna-compact-side-info")).toHaveTextContent("行きたい");
-    expect(screen.queryByText(/回 · 最終/)).not.toBeInTheDocument();
+    expect(container.querySelector(".sauna-compact-visits")).toBeNull();
   });
 
   it("施設名は 1 行目に単独で置き、エリアは 2 行目に回すこと", () => {

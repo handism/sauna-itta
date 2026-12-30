@@ -246,7 +246,15 @@
 }
 
 .sauna-compact-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
   font-size: var(--text-sm);
+}
+
+/* 数字はモバイルだけで使う（デスクトップは星 5 つで示す） */
+.sauna-compact-rating-value {
+  display: none;
 }
 
 .sauna-compact-thumb {
@@ -895,6 +903,56 @@
     min-height: 44px;
   }
 
+  /*
+   * 行を「施設名」と「エリア・回数・日付」の 2 段にして、シートの限られた高さに多くの記録を出す。
+   * 押せる範囲は行全体（.sauna-compact-toggle の min-height: 44px）で確保する。
+   */
+  .sauna-compact-item {
+    margin-bottom: 0.35rem;
+    contain-intrinsic-size: 56px;
+  }
+
+  .sauna-compact-header {
+    gap: 0;
+    padding-right: 0.25rem;
+  }
+
+  .sauna-compact-toggle {
+    padding-block: 0.45rem;
+  }
+
+  .sauna-compact-title {
+    line-height: 1.35;
+  }
+
+  .sauna-compact-meta {
+    flex-wrap: nowrap;
+    align-items: baseline;
+  }
+
+  .sauna-compact-area {
+    flex-basis: auto;
+  }
+
+  .sauna-compact-mobile-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .sauna-compact-rating .rating-star ~ .rating-star {
+    display: none;
+  }
+
+  .sauna-compact-rating-value {
+    display: inline;
+    color: var(--foreground);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
   .sauna-card-edit-btn.compact-edit-btn {
     background: transparent;
     border-color: transparent;
@@ -933,6 +991,24 @@
   .chip-btn,
   .active-filter-chip {
     min-height: 44px;
+  }
+}
+
+/* 狭い画面で写真つきの行の地名が途切れないよう、飾りの矢印を外して幅を空ける */
+@media (max-width: 389px) {
+  .sauna-compact-chevron {
+    display: none;
+  }
+}
+
+/* 320px 級の画面では 1 行に収まらず地名がほとんど読めないため、回数と日付を次の行へ送る */
+@media (max-width: 359px) {
+  .sauna-compact-meta {
+    flex-wrap: wrap;
+  }
+
+  .sauna-compact-area {
+    flex-basis: 100%;
   }
 }
 
