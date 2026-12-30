@@ -44,8 +44,8 @@
 }
 
 .btn-quick-date:hover {
-  background: var(--primary);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  color: var(--foreground);
   border-color: var(--primary);
 }
 
@@ -163,8 +163,8 @@
 }
 
 .preset-tag-chip.is-selected {
-  background: var(--primary);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  color: var(--foreground);
   border-color: var(--primary);
   opacity: 1;
   font-weight: 600;

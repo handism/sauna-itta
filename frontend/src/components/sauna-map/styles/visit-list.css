@@ -63,12 +63,15 @@
   background: var(--glass-hover);
 }
 
+/* 見え方を変えるだけの切り替えなので中立色の面にし、アイコンの色だけで選択中を示す */
 .view-mode-btn.is-active {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--accent-sauna) 100%);
-  color: white;
+  background: var(--overlay-hover);
   opacity: 1;
-  font-weight: 600;
-  box-shadow: 0 2px 8px var(--primary-glow);
+  box-shadow: inset 0 0 0 1px var(--glass-border);
+}
+
+.view-mode-btn.is-active svg {
+  color: var(--primary);
 }
 
 .filters-open-btn {
@@ -96,7 +99,6 @@
   border-color: var(--primary);
   color: var(--primary);
   background: var(--glass-heavy);
-  box-shadow: 0 0 12px var(--primary-glow);
 }
 
 .filters-badge {
@@ -560,12 +562,11 @@
   background: var(--glass-hover);
 }
 
+/* 選択中は塗らず、薄い面＋枠で示す（塗りは主役の操作だけ。frontend/src/AGENTS.md） */
 .status-tab.is-active {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--accent-sauna) 100%);
-  color: white;
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
   opacity: 1;
-  font-weight: 600;
-  box-shadow: 0 4px 14px var(--primary-glow);
+  box-shadow: inset 0 0 0 1.5px var(--primary);
 }
 
 /* Quick Sort Dropdown */
@@ -609,7 +610,7 @@
 
 .quick-sort-icon {
   flex-shrink: 0;
-  color: var(--primary);
+  color: var(--text-muted);
 }
 
 .quick-sort-chevron {
@@ -753,19 +754,18 @@
   color: var(--foreground);
 }
 
-.chip-btn.is-active {
-  background: linear-gradient(135deg, rgba(238, 143, 67, 0.25), rgba(217, 106, 36, 0.35));
-  color: var(--primary);
+/* 文字まで --primary にするとライトテーマで 4.5:1 に届かないため、色はアイコンだけに付ける */
+.chip-btn.is-active,
+.active-filter-chip {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  color: var(--foreground);
   border-color: var(--primary);
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(238, 143, 67, 0.2);
 }
 
-.active-filter-chip {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 22%, var(--input-bg)), color-mix(in srgb, var(--primary) 32%, var(--input-bg)));
+.chip-btn.is-active svg:not(.chip-remove-icon),
+.active-filter-chip svg:not(.chip-remove-icon) {
   color: var(--primary);
-  border-color: var(--primary);
-  font-weight: 600;
 }
 
 .chip-remove-icon {

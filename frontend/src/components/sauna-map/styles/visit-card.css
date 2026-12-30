@@ -87,10 +87,8 @@
 }
 
 .sauna-card-edit-btn:hover {
-  background: var(--primary);
-  color: #fff;
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
   border-color: var(--primary);
-  box-shadow: 0 0 12px var(--primary-glow);
 }
 
 .sauna-card h3 {
@@ -278,9 +276,9 @@
 }
 
 .sauna-tag-btn:hover {
-  background: var(--primary);
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
   border-color: var(--primary);
-  color: #ffffff;
+  color: var(--foreground);
 }
 
 .sauna-card-comment {
