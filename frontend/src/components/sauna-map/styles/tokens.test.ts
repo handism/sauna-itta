@@ -19,7 +19,7 @@ const statsStyleFiles = ["stats.module.css", "stats-shell.module.css"].map((file
 const allStyleFiles = [...styleFiles, ...statsStyleFiles];
 
 // JS が実行時に設定する変数は base.css には定義されない
-const RUNTIME_DEFINED = new Set(["--drag-offset-y", "--font-outfit"]);
+const RUNTIME_DEFINED = new Set(["--drag-offset-y", "--font-outfit", "--popup-max-height"]);
 
 const definedTokens = (() => {
   const base = readFileSync(join(STYLE_DIR, "base.css"), "utf8");

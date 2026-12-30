@@ -40,14 +40,25 @@ export const SHEET_HALF_VISIBLE_RATIO = 0.6;
 /** 見えている範囲がこれより狭いときは、右上の操作ボタンの裏にも置けるものとして扱う */
 const MIN_VISIBLE_HEIGHT = 80;
 
+/** 吹き出しの高さの上限（px）。これを超える分は中（.popup-body）でスクロールさせる */
+const POPUP_MAX_HEIGHT = 420;
+/** 上限を縮めても、施設名とボタンが入る高さは残す */
+const POPUP_MIN_HEIGHT = 200;
+/** ピンの先端から吹き出しの下端までの距離（よく行く施設の大きいピン 40px ＋ 吹き出しの足） */
+const POPUP_PIN_OFFSET = 54;
+/** 吹き出しと操作ボタンの間隔 */
+const POPUP_TOP_GAP = 8;
+/** ピンの先端と、下端の帰属表示・シートの間隔 */
+const POPUP_BOTTOM_GAP = 32;
+
 /**
- * モバイルで、右上の操作ボタンとボトムシートに挟まれた「見えている範囲」の中央の y 座標
- * （地図の上端から、px）。記録を選んだときにピンを置く高さに使う。
+ * 右上の操作ボタンと、（モバイルなら）ボトムシートに挟まれた「見えている範囲」の y 座標
+ * （地図の上端から、px）。
  *
  * 選択と同時にシートも動き始めるため、シートの上端は実測せず（途中の位置になる）、
  * スナップ位置のクラスから止まった後の高さを求める。
  */
-export function getVisibleCenterY(map: LeafletMap): number {
+function getVisibleRange(map: LeafletMap): { top: number; bottom: number } {
   const containerRect = map.getContainer().getBoundingClientRect();
   const navHeight = document.querySelector<HTMLElement>(".mobile-nav-bar")?.offsetHeight ?? 0;
   const sheet = document.querySelector(".bottom-sheet");
@@ -65,5 +76,25 @@ export function getVisibleCenterY(map: LeafletMap): number {
     : 0;
   const top = bottom - controlsBottom >= MIN_VISIBLE_HEIGHT ? controlsBottom : 0;
 
+  return { top, bottom };
+}
+
+/** モバイルで、見えている範囲の中央の y 座標。記録を選んだときにピンを置く高さに使う */
+export function getVisibleCenterY(map: LeafletMap): number {
+  const { top, bottom } = getVisibleRange(map);
   return (top + bottom) / 2;
+}
+
+/**
+ * 吹き出しを開いたときの、ピンの先端の y 座標と吹き出しの高さの上限。
+ *
+ * 吹き出しはピンの上に伸びるので、上限の高さでも上が切れない位置までピンを下げる。
+ * 実際の高さではなく上限で決めるのは、「続きを読む」で後から伸びても切れないようにするため。
+ */
+export function getPopupPlacement(map: LeafletMap): { pinY: number; maxHeight: number } {
+  const { top, bottom } = getVisibleRange(map);
+  const available = bottom - top - POPUP_TOP_GAP - POPUP_PIN_OFFSET - POPUP_BOTTOM_GAP;
+  const maxHeight = Math.max(POPUP_MIN_HEIGHT, Math.min(POPUP_MAX_HEIGHT, available));
+  const pinY = Math.max((top + bottom) / 2, top + POPUP_TOP_GAP + maxHeight + POPUP_PIN_OFFSET);
+  return { pinY, maxHeight };
 }

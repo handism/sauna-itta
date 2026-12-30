@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback, useMemo, useRef } from "react";
 import { Marker, Popup } from "react-leaflet";
 import MarkerClusterGroup from "./MarkerClusterGroup";
 import L from "leaflet";
@@ -7,6 +7,7 @@ import { getDisplayRating, getVisitCount, isWishlist } from "../../utils";
 import { getSaunaIcon, isWishlistIcon } from "../common/markerIcon";
 import { flameIconSvg, starIconSvg } from "../common/iconSvg";
 import { SaunaMarkerPopup } from "./SaunaMarkerPopup";
+import { VISIT_POPUP_CLASS } from "./MapController";
 import { useImageLightbox } from "../../hooks/useImageLightbox";
 
 interface VisitMarkersProps {
@@ -81,6 +82,12 @@ function VisitMarkersComponent({
   onSelectVisit,
 }: VisitMarkersProps) {
   const { openImage } = useImageLightbox();
+  /*
+   * 選んだピンはクラスタの外へ移すため、マーカーが作り直されて開いたばかりの吹き出しも消える。
+   * タップしたピンを控えておき、作り直されたマーカーが地図に載ったときに開き直す
+   * （一覧から選んだときは控えないので、これまでどおり開かない）。
+   */
+  const reopenPopupIdRef = useRef<string | null>(null);
 
   const renderMarker = useCallback(
     (visit: SaunaVisit) => {
@@ -105,10 +112,19 @@ function VisitMarkersComponent({
             showBadges,
           })}
           eventHandlers={{
-            click: () => onSelectVisit?.(visit),
+            click: () => {
+              // クラスタリングが無効なとき・選択済みのときは作り直されず、吹き出しはそのまま残る
+              reopenPopupIdRef.current = enableClustering && !isSelected ? visit.id : null;
+              onSelectVisit?.(visit);
+            },
+            add: (e) => {
+              if (!isSelected || reopenPopupIdRef.current !== visit.id) return;
+              reopenPopupIdRef.current = null;
+              (e.target as L.Marker).openPopup();
+            },
           }}
         >
-          <Popup autoPan={false}>
+          <Popup autoPan={false} className={VISIT_POPUP_CLASS}>
             <SaunaMarkerPopup
               visit={visit}
               isWishlist={wishlist}
@@ -119,7 +135,7 @@ function VisitMarkersComponent({
         </Marker>
       );
     },
-    [editingId, hoveredId, onEdit, onSelectVisit, openImage, selectedId, showBadges],
+    [editingId, enableClustering, hoveredId, onEdit, onSelectVisit, openImage, selectedId, showBadges],
   );
 
   const { priorityVisits, normalVisits } = useMemo(() => {
