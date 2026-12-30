@@ -90,6 +90,7 @@
 ### 地図
 - `InitialViewFitter` は最初の読み込み時に1回だけ、絞り込み前の全件へ `fitBounds` する（覆われた分は `mapInsets.ts` の `getCoveredWidth()` / `getCoveredHeight()` / `getControlsBottom()`。ディープリンクで移動する予定なら `skip`）。`MapContainer` は `zoomSnap={0.25}`。
 - `VisitMarkers` は選択中・編集中だけクラスタの外に置く。行きたいを含むクラスタは `isWishlistIcon()` で判定して緑の星（`.sauna-cluster-wishlist`）を付け、キャッシュキーにも含める。`areVisitMarkersPropsEqual` は記録を参照で比べる（`id`・座標だけだと編集が反映されない）。
+- クラスタにまとめる範囲は `getClusterRadius()`。初期表示は小数ズームで間隔が最大 0.7 倍に縮むため、クラスタの直径（42〜50px）まで狭めない（丸が重なって件数が読めなくなる）。
 - クラスタは自前の `MarkerClusterGroup.tsx`（`leaflet.markercluster` 2 を `@react-leaflet/core` で包む）を使い、`react-leaflet-cluster` を戻さない（1.x のグローバル前提）。読み上げ名は `getClusterLabel()` を `clusterLabel` に渡す（既定は英語。`MarkerClusterGroup.test.tsx`）。
 - 選択時は `SELECT_ZOOM`（13）まで寄せる（拡大済みなら縮小しない）。モバイルは右上の操作ボタンとシートに挟まれた範囲の中央（`mapInsets.ts` の `getVisiblePinY()`。シートは移動中なので実測せずスナップ位置のクラスから求める。高さは `mapInsets.test.ts` が CSS と照合）に置く。デスクトップはサイドバーが覆う幅の半分だけ中心をずらす（折りたたみ中・モバイル・半分以上覆う狭い画面は除く）。
 - 記録のピンに吹き出しは付けず、押すと詳細を開く。吹き出しが無いと Leaflet は Enter を click に変えないので、`VisitMarkers` の `keydown` で Enter／スペースを受ける（`VisitMarkers.test.tsx`）。入力中（`isAdding`）はピンの選択を無効にする。

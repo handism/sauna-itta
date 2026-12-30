@@ -136,8 +136,9 @@
    * ダークテーマの地図は OSM タイルを反転して作る。反転だけだと緑の陸地・赤い道路が
    * 強く残ってマーカー（アンバー／アクア）と競合するため、彩度を落として背景に退かせる。
    * 街区まで拡大すると道路網が密になり、40% でもピンクの道路がマーカーと競合したため 20% にしている。
+   * 明暗の差も詰め、道路や国境の線より先にピンが目に入るようにする（さらに弱めると地名が読めない）。
    */
-  --map-filter: invert(100%) hue-rotate(180deg) saturate(20%) brightness(90%) contrast(90%);
+  --map-filter: invert(100%) hue-rotate(180deg) saturate(20%) contrast(70%) brightness(68%);
   --input-bg: rgba(15, 23, 42, 0.75);
 
   /*
@@ -204,9 +205,10 @@
   --glass-border: rgba(15, 24, 38, 0.18);
   /*
    * ライトでも OSM の原色（赤い幹線道路・濃い緑地）はアンバーのクラスタと競合するため、
-   * 彩度を落として背景へ退かせる。地名や水域が読める程度に留め、反転はしない。
+   * 彩度と明暗の差を落として背景へ退かせる。地名や水域が読める程度に留め、反転はしない。
+   * contrast を下げると白い陸地まで灰色に沈むので、brightness で白へ戻す。
    */
-  --map-filter: saturate(45%) brightness(103%) contrast(95%);
+  --map-filter: saturate(45%) contrast(65%) brightness(121%);
   --input-bg: rgba(255, 255, 255, 0.92);
   --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.08);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.1);
