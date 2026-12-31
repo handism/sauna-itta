@@ -100,6 +100,17 @@ test("一覧から施設の詳細を開き、「戻る」で元の一覧へ戻�
   await expect(page).not.toHaveURL(/[?&]id=/);
 });
 
+test("一覧の行には編集ボタンを出さず、施設の詳細から編集できる", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "一覧", exact: true }).click();
+  const row = page.locator("[data-visit-id]").first();
+  await expect(row.getByRole("button")).toHaveCount(1);
+
+  await row.getByRole("button").click();
+  await page.locator(".visit-detail").getByRole("button", { name: /編集/ }).click();
+  await expect(page.getByRole("heading", { name: "サウナの編集" })).toBeVisible();
+});
+
 test("一覧の「…」メニューからテーマの切り替えとエクスポートができ、外側のタップでは閉じるだけになる", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "一覧", exact: true }).click();

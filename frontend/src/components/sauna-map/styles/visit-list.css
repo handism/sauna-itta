@@ -133,10 +133,9 @@
 }
 
 .sauna-compact-header {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  padding-right: 0.6rem;
 }
 
 /* 見出しは意味付けだけを担い、見た目・当たり判定はボタン側で作る */
@@ -153,7 +152,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   width: 100%;
-  padding: 0.65rem 0.25rem 0.65rem 0.85rem;
+  padding: 0.65rem 0.85rem;
   background: none;
   border: 0;
   color: inherit;
@@ -268,22 +267,29 @@
   border: 1px solid var(--glass-border);
 }
 
-.compact-edit-btn {
-  padding: 0.2rem 0.45rem !important;
-  font-size: var(--text-xs) !important;
-  /* ポインタ操作でも WCAG 2.5.8 の最小サイズ (24px) を確保する */
-  min-width: 24px;
-  min-height: 24px;
-  justify-content: center;
+/*
+ * 一覧の行の編集ボタンは、マウス操作の画面だけに置く近道。行のホバー・フォーカス時に、右端の矢印と
+ * 入れ替わりで現れる（場所を別に取ると、隠れている間は矢印の右が空いて見える）。
+ * display: none ではなく opacity で隠し、Tab で到達したときは :focus-within で現れる。
+ * それ以外の画面では出さない（行を押して開く施設の詳細に編集がある）。
+ * 後から読み込まれる visit-card.css の .sauna-card-edit-btn に負けないよう、2 つのクラスで指定する。
+ */
+.sauna-card-edit-btn.compact-edit-btn {
+  display: none;
 }
 
-/*
- * マウス操作の画面では、編集ボタンを行のホバー・フォーカス時だけ出して
- * 一覧を静かにする。タッチ端末（hover: none）では常に表示したままにすること。
- * display: none ではなく opacity で隠し、Tab で到達したときは :focus-within で現れる。
- */
 @media (hover: hover) and (min-width: 768px) {
-  .compact-edit-btn {
+  .sauna-card-edit-btn.compact-edit-btn {
+    position: absolute;
+    top: 50%;
+    right: 0.35rem;
+    transform: translateY(-50%);
+    display: inline-flex;
+    justify-content: center;
+    padding: 0.2rem 0.45rem;
+    /* ポインタ操作でも WCAG 2.5.8 の最小サイズ (24px) を確保する */
+    min-width: 24px;
+    min-height: 24px;
     opacity: 0;
     transition: opacity var(--transition-fast);
   }
@@ -292,6 +298,12 @@
   .sauna-compact-item.is-hovered .compact-edit-btn,
   .sauna-compact-item:focus-within .compact-edit-btn {
     opacity: 1;
+  }
+
+  .sauna-compact-item:hover .sauna-compact-chevron,
+  .sauna-compact-item.is-hovered .sauna-compact-chevron,
+  .sauna-compact-item:focus-within .sauna-compact-chevron {
+    visibility: hidden;
   }
 }
 
@@ -898,28 +910,12 @@
   }
 
   /*
-   * タッチ端末では全行に常に出すため、枠と面を消してアイコンだけにする（押せる範囲は 44px のまま）。
-   * 枠付きの 44px のボタンが行ごとに並ぶと、一覧の右側がボタンの列になって星や施設名より目立つ。
-   * 面と枠の指定は後から読み込まれる visit-card.css の .sauna-card-edit-btn に負けないよう、
-   * 2 つのクラスで詳細度を上げる。
-   */
-  .compact-edit-btn {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  /*
    * 行を「施設名」と「エリア・回数・日付」の 2 段にして、シートの限られた高さに多くの記録を出す。
    * 押せる範囲は行全体（.sauna-compact-toggle の min-height: 44px）で確保する。
    */
   .sauna-compact-item {
     margin-bottom: 0.35rem;
     contain-intrinsic-size: 56px;
-  }
-
-  .sauna-compact-header {
-    gap: 0;
-    padding-right: 0.25rem;
   }
 
   .sauna-compact-toggle {
@@ -958,12 +954,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .sauna-card-edit-btn.compact-edit-btn {
-    background: transparent;
-    border-color: transparent;
-    color: var(--text-muted);
-  }
-
   .filters-panel-body .form-group .bounds-toggle {
     min-height: 44px;
   }
@@ -996,13 +986,6 @@
   .chip-btn,
   .active-filter-chip {
     min-height: 44px;
-  }
-}
-
-/* 狭い画面で写真つきの行の地名が途切れないよう、飾りの矢印を外して幅を空ける */
-@media (max-width: 389px) {
-  .sauna-compact-chevron {
-    display: none;
   }
 }
 

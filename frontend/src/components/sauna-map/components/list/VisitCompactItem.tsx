@@ -85,6 +85,7 @@ function VisitCompactItemComponent({
             </span>
           </button>
         </h3>
+        {/* マウス操作の画面だけに出す近道（visit-list.css）。それ以外は行を押して開く詳細から編集する */}
         <button
           type="button"
           className="sauna-card-edit-btn compact-edit-btn"

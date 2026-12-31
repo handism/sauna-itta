@@ -285,7 +285,6 @@ describe("CSS デザイントークンの規約", () => {
     // 画面ごとに境界がずれると、同じ幅でも片方だけモバイル表示（44px ターゲット）になる
     const CONTENT_BREAKPOINTS: Record<string, string> = {
       "app/stats/stats.module.css:860": "featuredGrid の 2 列カードが窮屈になる幅で 1 列にする",
-      "visit-list.css:389": "写真つきのコンパクト行で地名が途切れる幅で、飾りの矢印を外す",
       "visit-list.css:359": "コンパクト行のエリアと日付が 1 行に収まらない幅で、段を分ける",
     };
     const offenders = allStyleFiles.flatMap(({ file, css }) =>

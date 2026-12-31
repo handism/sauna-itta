@@ -71,7 +71,7 @@
 - `RatingStars` の `showUnrated` は行った記録のカード・詳細だけに付ける（行きたい・コンパクト行には付けない）。
 - 日付を使う並び替えは `useVisitFilters` の `compareByVisitDate()` を通し、行きたい記録を行った記録の後ろへまとめる（日付を画面に出さないため）。
 - 一覧のタグを押したら `filters.selectedTag` を設定する（`search` に入れない）。
-- コンパクト行: 1行目は施設名だけ（最大2行。星は12px）、エリアと「N回 · 最終 日付」は2行目の `.sauna-compact-meta`（省略するのはエリアだけ）。モバイルは行を低く保つため2段に収め（359px 以下だけ回数・日付を次の行へ）、星は「★5.0」、「最終」と1回だけの「1回」は `.sauna-compact-mobile-hidden` で画面から省く。右列 `.sauna-compact-side-info` は行ったなら星、行きたいなら `WishlistChip compact`、右端に `.sauna-compact-chevron`（389px 以下では出さない）。行は展開せず、押すと詳細を開く。
+- コンパクト行: 1行目は施設名だけ（最大2行。星は12px）、エリアと「N回 · 最終 日付」は2行目の `.sauna-compact-meta`（省略するのはエリアだけ）。モバイルは行を低く保つため2段に収め（359px 以下だけ回数・日付を次の行へ）、星は「★5.0」、「最終」と1回だけの「1回」は `.sauna-compact-mobile-hidden` で画面から省く。右列 `.sauna-compact-side-info` は行ったなら星、行きたいなら `WishlistChip compact`、右端に `.sauna-compact-chevron`。行は展開せず、押すと詳細を開く。
 - **施設の詳細**（`components/detail/VisitDetail.tsx`）: `DesktopSidebar` / `BottomSheet` の `detail` に渡し、一覧を残したまま上に重ねる（一覧の絞り込みと位置を保つため。下の一覧は `inert`）。履歴は最新を除いて新しい順に全件出し、過去の訪問の編集・削除は置かない（削除は編集フォーム）。
 - 一覧カードも押すと詳細を開く。経路・また行った・以前の訪問は詳細だけに置く。エリアと満足度は `.sauna-card-summary` の1行にまとめる。
 - 一覧カードのコメントは `VisitComment`（3行で省略し、あふれたときだけ「続きを読む」）、詳細は省略せず全文、写真の拡大は `VisitImagePreview` を通す。`sanitizeImageUrl()` は1レンダー1回。
