@@ -67,3 +67,19 @@ test("地図のピンから施設の詳細を開き、また行った記録を�
   await expect(detail.getByText("2回訪問")).toBeVisible();
   await expect(detail.getByRole("heading", { name: "以前の訪問（1回）" })).toBeVisible();
 });
+
+test("統計画面を最後までスクロールしても、末尾のカードが見えたままになる", async ({ page }) => {
+  await page.goto("./stats");
+  const lastContent = page.getByRole("list", { name: "地方ごとの制覇数" });
+  await expect(lastContent).toBeVisible();
+
+  // body の末尾に着いた後も送り続け、html 側に空のスクロールが残っていないことを確かめる
+  await page.mouse.move(640, 360);
+  for (let i = 0; i < 20; i += 1) {
+    await page.mouse.wheel(0, 500);
+    await page.waitForTimeout(50);
+  }
+  expect(await page.evaluate(() => document.body.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollTop)).toBe(0);
+  await expect(lastContent).toBeInViewport();
+});
