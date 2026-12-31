@@ -92,6 +92,7 @@
 
 ### 地図
 - `InitialViewFitter` は最初の読み込み時に1回だけ、絞り込み前の全件へ `fitBounds` する（覆われた分は `mapInsets.ts` の `getCoveredWidth()` / `getCoveredHeight()` / `getControlsBottom()`。ディープリンクで移動する予定なら `skip`）。`MapContainer` は `zoomSnap={0.25}`。
+- **結果の範囲への移動**: 絞り込んでも地図は自動で動かさず、結果のピンが1つも見えていないときだけ `FitResultsControl` のボタンを出す（出す条件は `SaunaMapLayer` の `canFitResults`。絞り込みで件数が減っていないとき・表示エリアで絞っているとき・詳細やフォームを開いている間は出さない）。見えている範囲の判定と余白は `mapInsets.ts` の `hasVisiblePin()` / `getVisibleAreaPadding()` を使う。
 - `VisitMarkers` は選択中・編集中だけクラスタの外に置く。行きたいを含むクラスタは `isWishlistIcon()` で判定して緑の星（`.sauna-cluster-wishlist`）を付け、キャッシュキーにも含める。`areVisitMarkersPropsEqual` は記録を参照で比べる（`id`・座標だけだと編集が反映されない）。
 - クラスタにまとめる範囲は `getClusterRadius()`。初期表示は小数ズームで間隔が最大 0.7 倍に縮むため、クラスタの直径（42〜50px）まで狭めない（丸が重なって件数が読めなくなる）。
 - クラスタは自前の `MarkerClusterGroup.tsx`（`leaflet.markercluster` 2 を `@react-leaflet/core` で包む）を使い、`react-leaflet-cluster` を戻さない（1.x のグローバル前提）。読み上げ名は `getClusterLabel()` を `clusterLabel` に渡す（既定は英語。`MarkerClusterGroup.test.tsx`）。

@@ -14,6 +14,33 @@ test("モバイルでボトムシートを開閉して追加フォームへ移�
   await expect(page.getByRole("button", { name: "サウナ追加" })).toBeVisible();
 });
 
+test("検索の結果が地図に見えていないときだけ、結果の範囲へ移動できる", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "一覧", exact: true }).click();
+  const fit = page.getByRole("button", { name: /結果の範囲へ移動/ });
+  const pins = page.locator(".leaflet-marker-icon");
+  await expect(pins.first()).toBeAttached();
+  await expect(fit).toHaveCount(0);
+
+  await page.getByPlaceholder(/サウナ名/).fill("沖縄");
+  await expect(fit).toHaveAccessibleName("結果の範囲へ移動（3件）");
+  await fit.click();
+  await expect(fit).toHaveCount(0);
+
+  // 半分の位置のシートに隠れず、見えている範囲に結果のピンが来る
+  const sheetTop = (await page.locator(".bottom-sheet").boundingBox())!.y;
+  const boxes = await pins.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+  expect(boxes.length).toBeGreaterThan(0);
+  for (const box of boxes) {
+    expect(box.top).toBeGreaterThanOrEqual(0);
+    expect(box.bottom).toBeLessThanOrEqual(sheetTop);
+  }
+
+  // 絞り込みを解いたら出さない
+  await page.getByRole("button", { name: "検索のクリア" }).click();
+  await expect(fit).toHaveCount(0);
+});
+
 test("統計画面の下部ナビから一覧と登録を開ける", async ({ page }) => {
   await page.goto("./stats");
   const nav = page.getByRole("navigation", { name: "モバイルナビゲーション" });

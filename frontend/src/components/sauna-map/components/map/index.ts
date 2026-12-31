@@ -3,6 +3,7 @@ export * from "./MapController";
 export * from "./MapBoundsObserver";
 export * from "./MapClusterControl";
 export * from "./MapZoomControl";
+export * from "./FitResultsControl";
 export * from "./MapControlButton";
 export * from "./MapTopRightControls";
 export * from "./LocationControl";

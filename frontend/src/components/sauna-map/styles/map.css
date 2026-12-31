@@ -263,6 +263,47 @@
   pointer-events: auto;
 }
 
+/* 右上の操作ボタン（48px）のすぐ下。絞り込んだ結果が見えていないときだけ出る */
+.fit-results-control {
+  position: absolute;
+  top: calc(2rem + 48px + 0.75rem);
+  right: 2rem;
+  z-index: var(--z-map-controls);
+}
+
+.fit-results-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-full);
+  /* 地図の上で文字を読むため、半透明の面の下に背景色を敷いて不透明にする */
+  background: linear-gradient(var(--glass-heavy), var(--glass-heavy)), var(--background);
+  color: var(--foreground);
+  font-family: var(--font-main);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  animation: fadeIn var(--transition-fast);
+}
+
+.fit-results-btn svg {
+  color: var(--primary);
+}
+
+.fit-results-btn:hover {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--primary) 18%, transparent),
+      color-mix(in srgb, var(--primary) 18%, transparent)
+    ),
+    var(--background);
+}
+
 /*
  * 拡大・縮小は 1 つのピルにつなげ、右上の操作が丸ボタン 4 つの列に見えないようにする。
  * モバイルでもボタン自体は外さないこと（ピンチだけにすると、指 1 本で縮小する手段が無くなる。
@@ -502,6 +543,11 @@
     top: max(1rem, env(safe-area-inset-top, 0px));
     right: 1rem;
     gap: 0.5rem;
+  }
+
+  .fit-results-control {
+    top: calc(max(1rem, env(safe-area-inset-top, 0px)) + 48px + 0.75rem);
+    right: 1rem;
   }
 
   .leaflet-control-zoom a,
