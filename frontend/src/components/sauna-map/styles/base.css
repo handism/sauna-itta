@@ -254,6 +254,15 @@ body.allow-page-scroll {
 }
 
 /*
+ * スクロールするのは body だけにする。位置の基準が無いと、画面の下にある
+ * position: absolute の要素（読み上げ用に隠した文字など）が body の外へはみ出した扱いになり、
+ * html 側にも空のスクロールができて、最後まで送ると画面が白くなる。
+ */
+body.allow-page-scroll {
+  position: relative;
+}
+
+/*
  * キーボード操作時のフォーカス可視化。
  * :where() で詳細度 0 にしているため、個別コンポーネント側の
  * :focus-visible 指定があればそちらが優先される。
