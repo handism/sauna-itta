@@ -13,6 +13,8 @@ export interface SidebarHeaderViewProps {
   onCloseMobileMenu: () => void;
   isAdding: boolean;
   onStartNewVisit: () => void;
+  /** 統計へ移る直前に呼ぶ。未保存の入力があるときに preventDefault で止めるため */
+  onNavigateToStats?: (event: { preventDefault: () => void }) => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
   onOpenShareView: () => void;
@@ -33,6 +35,7 @@ export function SidebarHeaderView({
   onCloseMobileMenu,
   isAdding,
   onStartNewVisit,
+  onNavigateToStats,
   theme,
   onToggleTheme,
   onOpenShareView,
@@ -73,6 +76,7 @@ export function SidebarHeaderView({
           prefetch={false}
           className="mobile-menu-btn sidebar-action-btn sidebar-action-btn--labeled"
           onClick={onCloseMobileMenu}
+          onNavigate={onNavigateToStats}
           aria-label="統計ダッシュボード"
           title="統計ダッシュボード"
         >

@@ -6,6 +6,7 @@ import {
   getDefaultForm,
   getSubmitBlockedReason,
   getSubmitFixTarget,
+  isFormChanged,
   toFormState,
   toRevisitFormState,
   validateVisitForm,
@@ -661,5 +662,34 @@ describe("withAppendHistory", () => {
   it("前回の写真が無い記録では写真を空のままにする", () => {
     expect(withAppendHistory({ ...editingForm, image: "" }, true, undefined).image).toBe("");
     expect(withAppendHistory({ ...editingForm, image: "" }, false, undefined).image).toBe("");
+  });
+});
+
+describe("isFormChanged", () => {
+  const initial: VisitFormState = { ...getDefaultForm("2026-01-01"), name: "サウナ", tagsText: "外気浴, 水風呂" };
+
+  it("開いたときの内容のままなら変更なしとする", () => {
+    expect(isFormChanged({ ...initial }, initial)).toBe(false);
+  });
+
+  it.each<Partial<VisitFormState>>([
+    { name: "別のサウナ" },
+    { comment: "よかった" },
+    { image: "data:image/png;base64,AA" },
+    { date: "2026-01-02" },
+    { rating: 3 },
+    { status: "wishlist" },
+    { appendHistory: true },
+    { tagsText: "外気浴" },
+    { area: "東京都台東区" },
+  ])("%o を変えたら変更ありとする", (change) => {
+    expect(isFormChanged({ ...initial, ...change }, initial)).toBe(true);
+  });
+
+  it("場所から自動で補ったエリアと、タグの区切り方の違いは数えない", () => {
+    const filled = fillAreaFromLocation(initial, "東京都台東区", { lat: 35, lng: 139 });
+    expect(isFormChanged(filled, initial)).toBe(false);
+    expect(isFormChanged({ ...filled, area: "東京都台東区上野" }, initial)).toBe(true);
+    expect(isFormChanged({ ...initial, tagsText: "外気浴,水風呂" }, initial)).toBe(false);
   });
 });

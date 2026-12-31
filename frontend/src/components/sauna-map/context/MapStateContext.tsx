@@ -11,7 +11,7 @@ import {
 } from "react";
 import { useMapViewState } from "../hooks/useMapViewState";
 import { useSelectedVisitUrl } from "../hooks/useSelectedVisitUrl";
-import { useSaunaViewport } from "./UIContext";
+import { useSaunaUIActions, useSaunaViewport } from "./UIContext";
 import { useVisitsData } from "./VisitsCRUDContext";
 import { useSaunaEditorActions } from "./EditorContext";
 import { readMobileTabParam, removeMobileTabParam } from "../utils/mobileTab";
@@ -40,6 +40,7 @@ export interface MapStateActionsType {
   handleCloseDetail: (snap?: SheetSnapPosition) => void;
   handleStartNewVisit: () => void;
   handleEditVisit: (visit: SaunaVisit, options?: StartEditingOptions) => void;
+  /** 編集をやめる。未保存の入力があれば、先に破棄してよいか確認する */
   handleCancelEditing: (completed?: boolean) => void;
   /** 編集を閉じ終えたときのシート位置の後始末。保存完了時に VisitForm から呼ばれる */
   handleEditingFinished: () => void;
@@ -53,11 +54,19 @@ const MapStateActionsContext = createContext<MapStateActionsType | null>(null);
 
 export function MapStateProvider({ children }: { children: ReactNode }) {
   const { isMobile } = useSaunaViewport();
+  const { openDiscardConfirm, closeDiscardConfirm } = useSaunaUIActions();
   const { visits } = useVisitsData();
   // 必要なのは操作関数だけ。useSaunaEditorState() まで購読すると
   // サイドバーの開閉や場所選択のたびに Provider ごと再レンダリングされる
-  const { startEditing, cancelEditing, startNewVisit, startCreateFromNav, expandSidebar } =
-    useSaunaEditorActions();
+  const {
+    startEditing,
+    cancelEditing,
+    startNewVisit,
+    startCreateFromNav,
+    canRepickLocation,
+    hasUnsavedInput,
+    expandSidebar,
+  } = useSaunaEditorActions();
 
   const {
     hoveredId,
@@ -105,25 +114,48 @@ export function MapStateProvider({ children }: { children: ReactNode }) {
     startNewVisit();
   }, [closeVisit, startNewVisit]);
 
+  /** 入力を失う操作の前に通す。未保存の入力があれば確認し、破棄すると答えたときだけ続ける */
+  const discardInputThen = useCallback(
+    (proceed: () => void) => {
+      if (hasUnsavedInput()) openDiscardConfirm(proceed);
+      else proceed();
+    },
+    [hasUnsavedInput, openDiscardConfirm],
+  );
+
   const handleCancelEditing = useCallback(
     (completed = false) => {
-      cancelEditing(completed);
-      finishEdit();
+      discardInputThen(() => {
+        cancelEditing(completed);
+        finishEdit();
+      });
     },
-    [cancelEditing, finishEdit],
+    [discardInputThen, cancelEditing, finishEdit],
   );
+
+  const handleEditingFinished = useCallback(() => {
+    // 保存を待つ間に開いた確認は、保存できた後に残すと、消えないはずの入力の破棄を尋ねることになる
+    closeDiscardConfirm();
+    finishEdit();
+  }, [closeDiscardConfirm, finishEdit]);
 
   const handleSelectMobileTab = useCallback(
     (tab: MobileTab) => {
       if (tab === "add") {
-        startCreateFromNav();
-        closeVisit("full");
+        const startCreate = () => {
+          startCreateFromNav();
+          closeVisit("full");
+        };
+        if (canRepickLocation()) startCreate();
+        else discardInputThen(startCreate);
         return;
       }
-      cancelEditing(true);
-      closeVisit(tab === "list" ? "half" : "min");
+      discardInputThen(() => {
+        cancelEditing(true);
+        closeVisit(tab === "list" ? "half" : "min");
+      });
     },
-    [cancelEditing, startCreateFromNav, closeVisit],
+    [discardInputThen, canRepickLocation, cancelEditing, startCreateFromNav, closeVisit],
   );
 
   // 統計画面の下部ナビから来たときは、指定された状態（一覧・追加）で開く。1 回だけ処理する
@@ -173,7 +205,7 @@ export function MapStateProvider({ children }: { children: ReactNode }) {
       handleStartNewVisit,
       handleEditVisit,
       handleCancelEditing,
-      handleEditingFinished: finishEdit,
+      handleEditingFinished,
       handleSelectMobileTab,
     }),
     [
@@ -186,7 +218,7 @@ export function MapStateProvider({ children }: { children: ReactNode }) {
       handleStartNewVisit,
       handleEditVisit,
       handleCancelEditing,
-      finishEdit,
+      handleEditingFinished,
       handleSelectMobileTab,
     ],
   );

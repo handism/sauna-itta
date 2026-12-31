@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 
-type ModalType = "share" | "deleteConfirm" | null;
+type ModalType = "share" | "deleteConfirm" | "discardConfirm" | null;
 
 export function useUIState() {
   const [activeModal, setActiveModal] = useState<ModalType>(null);
@@ -26,6 +26,22 @@ export function useUIState() {
   const closeDeleteConfirm = useCallback(() => {
     setActiveModal((current) => (current === "deleteConfirm" ? null : current));
   }, []);
+
+  /** 入力を破棄してよいと答えたときに続ける操作（一覧へ移る・別のフォームを開くなど） */
+  const discardActionRef = useRef<(() => void) | null>(null);
+  const openDiscardConfirm = useCallback((onDiscard: () => void) => {
+    discardActionRef.current = onDiscard;
+    setActiveModal("discardConfirm");
+  }, []);
+  const closeDiscardConfirm = useCallback(() => {
+    discardActionRef.current = null;
+    setActiveModal((current) => (current === "discardConfirm" ? null : current));
+  }, []);
+  const confirmDiscard = useCallback(() => {
+    const onDiscard = discardActionRef.current;
+    closeDiscardConfirm();
+    onDiscard?.();
+  }, [closeDiscardConfirm]);
 
   useEffect(() => {
     if (!isMobileMenuOpen) return;
@@ -57,6 +73,7 @@ export function useUIState() {
     isMobileMenuOpen,
     isFilterPanelOpen,
     isDeleteConfirmOpen: activeModal === "deleteConfirm",
+    isDiscardConfirmOpen: activeModal === "discardConfirm",
     mobileMenuRef,
     openShareView,
     closeShareView,
@@ -67,5 +84,8 @@ export function useUIState() {
     closeFilterPanel,
     openDeleteConfirm,
     closeDeleteConfirm,
+    openDiscardConfirm,
+    closeDiscardConfirm,
+    confirmDiscard,
   };
 }

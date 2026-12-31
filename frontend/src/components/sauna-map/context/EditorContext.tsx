@@ -71,6 +71,10 @@ export interface EditorActionsContextType {
    * それ以外は新しいフォームで場所の選択へ進む。
    */
   startCreateFromNav: () => void;
+  /** startCreateFromNav が入力を残したまま進むか（登録の入力中で、場所の選び直しになる） */
+  canRepickLocation: () => boolean;
+  /** 閉じると失われる、未保存の入力があるか */
+  hasUnsavedInput: () => boolean;
 }
 
 const EditorFormContext = createContext<EditorFormContextType | null>(null);
@@ -133,6 +137,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     setForm,
     formRef,
     imageUploading,
+    hasFormChanges,
+    syncFormWithSaved,
     startNewVisit,
     startEditing,
     cancelEditing,
@@ -151,10 +157,28 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     modeRef.current = mode;
   }, [mode]);
 
+  const canRepickLocation = useCallback(() => modeRef.current === "creating:form", []);
+
   const startCreateFromNav = useCallback(() => {
-    if (modeRef.current === "creating:form") startRepick();
+    if (canRepickLocation()) startRepick();
     else startNewVisit();
-  }, [startRepick, startNewVisit]);
+  }, [canRepickLocation, startRepick, startNewVisit]);
+
+  // 編集で動かしたピンも未保存の変更に数える。新規登録で場所を選んだだけなら、
+  // もう一度地図を押せば済むので数えない
+  const isLocationMoved =
+    editingVisit !== null &&
+    selectedLocation !== null &&
+    (editingVisit.lat !== selectedLocation.lat || editingVisit.lng !== selectedLocation.lng);
+  const isLocationMovedRef = useRef(isLocationMoved);
+  useEffect(() => {
+    isLocationMovedRef.current = isLocationMoved;
+  }, [isLocationMoved]);
+
+  const hasUnsavedInput = useCallback(
+    () => isLocationMovedRef.current || hasFormChanges(),
+    [hasFormChanges],
+  );
 
   const {
     handleDelete,
@@ -167,7 +191,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     selectedLocation,
     historyEntries,
     formRef,
-    setForm,
+    syncFormWithSaved,
     addVisit,
     editVisit,
     deleteVisit,
@@ -229,6 +253,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       toggleSidebar,
       expandSidebar,
       startCreateFromNav,
+      canRepickLocation,
+      hasUnsavedInput,
     }),
     [
       startNewVisit,
@@ -247,6 +273,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       toggleSidebar,
       expandSidebar,
       startCreateFromNav,
+      canRepickLocation,
+      hasUnsavedInput,
     ],
   );
 

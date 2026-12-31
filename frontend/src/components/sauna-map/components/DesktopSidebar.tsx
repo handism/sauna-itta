@@ -15,7 +15,7 @@ import {
   useSaunaEditorActions,
   useSaunaMapActions,
 } from "../context";
-import { SidebarHeaderView } from "./SidebarHeader";
+import { SidebarHeaderView, type SidebarHeaderViewProps } from "./SidebarHeader";
 import { cx } from "../utils/classNames";
 
 export interface DesktopSidebarViewProps {
@@ -27,6 +27,7 @@ export interface DesktopSidebarViewProps {
   onCloseMobileMenu: () => void;
   isAdding: boolean;
   onStartNewVisit: () => void;
+  onNavigateToStats?: SidebarHeaderViewProps["onNavigateToStats"];
   theme: "dark" | "light";
   onToggleTheme: () => void;
   onOpenShareView: () => void;
@@ -52,6 +53,7 @@ export function DesktopSidebarView({
   onCloseMobileMenu,
   isAdding,
   onStartNewVisit,
+  onNavigateToStats,
   theme,
   onToggleTheme,
   onOpenShareView,
@@ -105,6 +107,7 @@ export function DesktopSidebarView({
           onCloseMobileMenu={onCloseMobileMenu}
           isAdding={isAdding}
           onStartNewVisit={onStartNewVisit}
+          onNavigateToStats={onNavigateToStats}
           theme={theme}
           onToggleTheme={onToggleTheme}
           onOpenShareView={onOpenShareView}
@@ -136,7 +139,11 @@ export function DesktopSidebarView({
 }
 
 /** Context から値を集めて View へ渡すだけのコンテナ（テストは DesktopSidebarView を描画する） */
-export function DesktopSidebar({ detail, children }: { detail?: ReactNode; children: ReactNode }) {
+export function DesktopSidebar({
+  detail,
+  onNavigateToStats,
+  children,
+}: Pick<DesktopSidebarViewProps, "detail" | "onNavigateToStats" | "children">) {
   const {
     isMobileMenuOpen,
     mobileMenuRef,
@@ -163,6 +170,7 @@ export function DesktopSidebar({ detail, children }: { detail?: ReactNode; child
       onCloseMobileMenu={closeMobileMenu}
       isAdding={isAdding}
       onStartNewVisit={handleStartNewVisit}
+      onNavigateToStats={onNavigateToStats}
       theme={theme}
       onToggleTheme={toggleTheme}
       onOpenShareView={openShareView}

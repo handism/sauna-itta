@@ -158,4 +158,20 @@ describe("useUIState", () => {
     });
     expect(result.current.isFilterPanelOpen).toBe(false);
   });
+
+  it("破棄の確認は、破棄すると答えたときだけ続きの操作を1回実行する", () => {
+    const { result } = renderHook(() => useUIState());
+    const onDiscard = vi.fn();
+
+    act(() => result.current.openDiscardConfirm(onDiscard));
+    expect(result.current.isDiscardConfirmOpen).toBe(true);
+    act(() => result.current.closeDiscardConfirm());
+    act(() => result.current.confirmDiscard());
+    expect(onDiscard).not.toHaveBeenCalled();
+
+    act(() => result.current.openDiscardConfirm(onDiscard));
+    act(() => result.current.confirmDiscard());
+    expect(onDiscard).toHaveBeenCalledTimes(1);
+    expect(result.current.isDiscardConfirmOpen).toBe(false);
+  });
 });

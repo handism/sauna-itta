@@ -27,6 +27,7 @@ export interface UIStateContextType {
   isMobileMenuOpen: boolean;
   isFilterPanelOpen: boolean;
   isDeleteConfirmOpen: boolean;
+  isDiscardConfirmOpen: boolean;
   mobileMenuRef: RefObject<HTMLDivElement | null>;
   toast: ReturnType<typeof useToast>["toast"];
 }
@@ -42,6 +43,10 @@ export interface UIActionsContextType {
   closeFilterPanel: () => void;
   openDeleteConfirm: () => void;
   closeDeleteConfirm: () => void;
+  /** 入力の破棄を確認する。破棄すると答えたときだけ onDiscard を実行する */
+  openDiscardConfirm: (onDiscard: () => void) => void;
+  closeDiscardConfirm: () => void;
+  confirmDiscard: () => void;
   showToast: ReturnType<typeof useToast>["showToast"];
   clearToast: ReturnType<typeof useToast>["clearToast"];
 }
@@ -67,6 +72,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
     isMobileMenuOpen,
     isFilterPanelOpen,
     isDeleteConfirmOpen,
+    isDiscardConfirmOpen,
     mobileMenuRef,
     openShareView,
     closeShareView,
@@ -77,6 +83,9 @@ export function UIProvider({ children }: { children: ReactNode }) {
     closeFilterPanel,
     openDeleteConfirm,
     closeDeleteConfirm,
+    openDiscardConfirm,
+    closeDiscardConfirm,
+    confirmDiscard,
   } = useUIState();
 
   const { toast, showToast, clearToast } = useToast();
@@ -102,6 +111,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       isMobileMenuOpen,
       isFilterPanelOpen,
       isDeleteConfirmOpen,
+      isDiscardConfirmOpen,
       mobileMenuRef,
       toast,
     }),
@@ -113,6 +123,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       isMobileMenuOpen,
       isFilterPanelOpen,
       isDeleteConfirmOpen,
+      isDiscardConfirmOpen,
       mobileMenuRef,
       toast,
     ],
@@ -130,6 +141,9 @@ export function UIProvider({ children }: { children: ReactNode }) {
       closeFilterPanel,
       openDeleteConfirm,
       closeDeleteConfirm,
+      openDiscardConfirm,
+      closeDiscardConfirm,
+      confirmDiscard,
       showToast,
       clearToast,
     }),
@@ -144,6 +158,9 @@ export function UIProvider({ children }: { children: ReactNode }) {
       closeFilterPanel,
       openDeleteConfirm,
       closeDeleteConfirm,
+      openDiscardConfirm,
+      closeDiscardConfirm,
+      confirmDiscard,
       showToast,
       clearToast,
     ],

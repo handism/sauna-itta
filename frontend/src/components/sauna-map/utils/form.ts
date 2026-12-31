@@ -179,3 +179,22 @@ export function fillFormFromPlace(
   // 住所の無い結果では前のエリアを消さず、場所からの問い合わせ（useAreaFromLocation）に任せる
   return place.addressText ? fillAreaFromLocation(named, place.addressText, place) : named;
 }
+
+/**
+ * フォームを開いたときの内容から、利用者が何か変えたか。閉じる前に確認を出すかの判定に使う。
+ * 場所から自動で補ったエリアと、タグの区切り方の違いは変更に数えない。
+ */
+export function isFormChanged(form: VisitFormState, initial: VisitFormState): boolean {
+  const isAreaChanged = form.area !== initial.area && form.area !== form.autoArea?.area;
+  return (
+    isAreaChanged ||
+    form.name !== initial.name ||
+    form.comment !== initial.comment ||
+    form.image !== initial.image ||
+    form.date !== initial.date ||
+    form.rating !== initial.rating ||
+    form.status !== initial.status ||
+    form.appendHistory !== initial.appendHistory ||
+    toNormalizedTags(form.tagsText).join() !== toNormalizedTags(initial.tagsText).join()
+  );
+}

@@ -8,6 +8,7 @@ import {
   toRevisitFormState,
   compressAndGetBase64,
   isAllowedImageFile,
+  isFormChanged,
 } from "../utils";
 
 export interface UseVisitFormStateOptions {
@@ -39,6 +40,28 @@ export function useVisitFormState({
     formRef.current = form;
   }, [form]);
 
+  /** フォームを開いたときの内容。未保存の変更があるかはこれと比べる */
+  const initialFormRef = useRef(form);
+  const imageUploadingRef = useRef(imageUploading);
+  useEffect(() => {
+    imageUploadingRef.current = imageUploading;
+  }, [imageUploading]);
+
+  /** 利用者の入力が残っているか。圧縮中の写真も、閉じると失われる入力に数える */
+  const hasFormChanges = useCallback(
+    () => imageUploadingRef.current || isFormChanged(formRef.current, initialFormRef.current),
+    [],
+  );
+
+  /**
+   * 保存済みの内容が変わった（履歴の削除など）ときに、フォームを合わせる。比べる元も同じだけ動かし、
+   * 利用者が入力したわけではない差を未保存の変更に数えない。
+   */
+  const syncFormWithSaved = useCallback((update: (prev: VisitFormState) => VisitFormState) => {
+    initialFormRef.current = update(initialFormRef.current);
+    setForm(update);
+  }, []);
+
   /**
    * 写真の圧縮の世代。圧縮は数秒かかることがあり、その間に別の記録の編集へ切り替える・
    * 編集を閉じる・写真を選び直すと、終わった圧縮の結果がそのとき開いているフォームへ入り、
@@ -51,6 +74,7 @@ export function useVisitFormState({
   const replaceForm = useCallback((next: VisitFormState) => {
     imageRequest.current += 1;
     setImageUploading(false);
+    initialFormRef.current = next;
     setForm(next);
   }, []);
 
@@ -112,6 +136,8 @@ export function useVisitFormState({
     setForm,
     formRef,
     imageUploading,
+    hasFormChanges,
+    syncFormWithSaved,
     startNewVisit,
     startEditing,
     cancelEditing,
