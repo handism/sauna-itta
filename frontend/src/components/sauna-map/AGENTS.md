@@ -30,6 +30,8 @@
 ### コンポーネント
 - `VisitList` / `VisitForm` / `DesktopSidebar` / `ShareModal` は Context から集めて `*View` へ渡すだけのコンテナ。`Partial<...ViewProps>` で props を上書きする方式を復活させない。テストは `*View` を描画する。
 - PC（`DesktopSidebar`）とモバイル（`BottomSheet` / `MobileNavBar`）の責務を分ける。`MOBILE_BREAKPOINT = 768` は「768px 未満がモバイル」で、CSS は `max-width: 767px` / `min-width: 768px`。
+- 「…」メニューの本体は `AppMenu` の1つで、デスクトップは `SidebarHeader`、モバイルは `MobileMenu`（一覧の見出しの右端。`VisitList` が `menu` に渡す）から使う。項目は `AppMenu` に足し、テーマの切り替えはモバイルだけに出す（`themeToggle`）。
+- `MobileMenu` の外側を覆う `.list-menu-backdrop` は `mobileMenuRef` の中に置く（外に出すと閉じるタップが下の行へ届く。`MobileMenu.test.tsx`）。
 - ボトムシートの1段移動（タップ・↑↓・フリック）は `SNAP_ORDER` / `stepSnap()` に集約し、端では `onSnapChange` を呼ばない。詳細を開いている間、下部ナビは `returnSnap`（閉じたら戻る画面）を選択中にする。
 - 有効な絞り込み条件は `QuickFilterChips` に並べ、個別に解除できるようにする。デスクトップのクイックフィルターは満足度4以上と最頻の地域・タグを各1件だけ出す。モバイルは `activeOnly` で有効な条件だけにし、無ければ行ごと出さない（検索語とステータスはすぐ上で見えるので並べない）。詳細フィルターの入口は `FilterToggleButton` だけにし、全地域・全タグを名前付きの select から選べる。候補に無い選択済みの値も消さない。表示エリアの絞り込みはチェックボックス（`.bounds-toggle`）にする。
 - `components/common/` は1ファイル1コンポーネントで、利用側は個別ファイルから import する（`common/index.ts` は地図専用モジュールも再エクスポートするため一覧・フォームから経由しない）。

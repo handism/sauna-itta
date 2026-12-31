@@ -72,3 +72,36 @@ test("一覧から施設の詳細を開き、「戻る」で元の一覧へ戻�
   await expect(row).toBeInViewport();
   await expect(page).not.toHaveURL(/[?&]id=/);
 });
+
+test("一覧の「…」メニューからテーマの切り替えとエクスポートができ、外側のタップでは閉じるだけになる", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "一覧", exact: true }).click();
+  const trigger = page.getByRole("button", { name: "メニュー", exact: true });
+  const menu = page.getByRole("menu", { name: "メニュー" });
+
+  // 半分の位置でも、最後の項目まで下部ナビに隠れず見える
+  await trigger.tap();
+  await expect(menu.getByRole("menuitem", { name: "インポート" })).toBeInViewport({ ratio: 1 });
+  const covered = await menu.evaluate((el) => {
+    const last = el.querySelector('[role="menuitem"]:last-of-type')!.getBoundingClientRect();
+    return !el.contains(document.elementFromPoint(last.left + last.width / 2, last.top + last.height / 2));
+  });
+  expect(covered).toBe(false);
+
+  // 外側（一覧の行の上）をタップしても、下の行の詳細は開かない
+  const box = (await page.locator("[data-visit-id]").nth(1).boundingBox())!;
+  await page.touchscreen.tap(box.x + 30, box.y + box.height / 2);
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "施設の詳細" })).toHaveCount(0);
+
+  const wasLight = await page.locator("html").evaluate((el) => el.classList.contains("light-theme"));
+  await trigger.tap();
+  await menu.getByRole("menuitem", { name: /モードに切り替え/ }).tap();
+  await expect(menu).toHaveCount(0);
+  await expect.poll(() => page.locator("html").evaluate((el) => el.classList.contains("light-theme"))).toBe(!wasLight);
+
+  await trigger.tap();
+  const download = page.waitForEvent("download");
+  await menu.getByRole("menuitem", { name: "エクスポート" }).tap();
+  expect((await download).suggestedFilename()).toMatch(/\.json$/);
+});

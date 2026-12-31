@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, ReactNode } from "react";
 import { List, LayoutGrid } from "lucide-react";
 import { cx } from "../../utils/classNames";
 
@@ -8,12 +8,15 @@ interface VisitListHeaderProps {
   filteredCount: number;
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
+  /** 見出しの右端に置くメニュー（モバイルだけ。デスクトップはサイドバーのヘッダーにある） */
+  menu?: ReactNode;
 }
 
 function VisitListHeaderComponent({
   filteredCount,
   viewMode,
   onViewModeChange,
+  menu,
 }: VisitListHeaderProps) {
   return (
     <div className="sauna-list-header">
@@ -54,6 +57,7 @@ function VisitListHeaderComponent({
             <span className="view-mode-label">カード</span>
           </button>
         </div>
+        {menu}
       </div>
     </div>
   );
