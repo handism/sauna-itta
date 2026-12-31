@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import "leaflet/dist/leaflet.css";
 
 import { ShareModal } from "./components/ShareModal";
@@ -67,6 +68,10 @@ function SaunaMapContent() {
     theme,
     isDeleteConfirmOpen,
     closeDeleteConfirm,
+    isDiscardConfirmOpen,
+    openDiscardConfirm,
+    closeDiscardConfirm,
+    confirmDiscard,
     toast,
     clearToast,
   } = useSaunaUI();
@@ -78,7 +83,8 @@ function SaunaMapContent() {
   const { reload } = useVisitsActions();
 
   const { isAdding, isMobilePickingLocation } = useSaunaEditorState();
-  const { confirmDelete } = useSaunaEditorActions();
+  const { confirmDelete, hasUnsavedInput } = useSaunaEditorActions();
+  const router = useRouter();
 
   const {
     snapPosition,
@@ -88,6 +94,13 @@ function SaunaMapContent() {
     handleCancelEditing,
     handleSelectMobileTab,
   } = useSaunaMapState();
+
+  // 統計は別のページなので、移ると入力が消える。下部ナビのほかの項目と同じ確認を通す
+  const handleNavigateToStats = (event: { preventDefault: () => void }) => {
+    if (!hasUnsavedInput()) return;
+    event.preventDefault();
+    openDiscardConfirm(() => router.push("/stats"));
+  };
 
   // 編集中もその記録を選んだままなので、フォームを閉じると詳細へ戻る
   const detail =
@@ -125,7 +138,7 @@ function SaunaMapContent() {
         地図側にも案内バーを出すと、同じ指示が画面の 2 か所に並ぶ
       */}
       {!isMobilePickingLocation && !isMobile && (
-        <DesktopSidebar detail={detail}>
+        <DesktopSidebar detail={detail} onNavigateToStats={handleNavigateToStats}>
           {isAdding ? <VisitForm /> : <VisitList />}
         </DesktopSidebar>
       )}
@@ -149,6 +162,7 @@ function SaunaMapContent() {
           onSelectTab={handleSelectMobileTab}
           snapPosition={detail ? returnSnap : snapPosition}
           isAdding={isAdding}
+          onNavigateToStats={handleNavigateToStats}
         />
       )}
 
@@ -163,6 +177,17 @@ function SaunaMapContent() {
         destructive
         onConfirm={confirmDelete}
         onCancel={closeDeleteConfirm}
+      />
+
+      <ConfirmModal
+        isOpen={isDiscardConfirmOpen}
+        title="入力内容を破棄しますか？"
+        message="保存していない入力は元に戻せません。"
+        confirmLabel="破棄する"
+        cancelLabel="入力を続ける"
+        destructive
+        onConfirm={confirmDiscard}
+        onCancel={closeDiscardConfirm}
       />
 
       <Toast toast={toast} onClose={clearToast} />

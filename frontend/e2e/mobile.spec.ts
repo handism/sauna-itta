@@ -105,3 +105,38 @@ test("一覧の「…」メニューからテーマの切り替えとエクス�
   await menu.getByRole("menuitem", { name: "エクスポート" }).tap();
   expect((await download).suggestedFilename()).toMatch(/\.json$/);
 });
+
+test("入力中に離れようとすると確認し、続ければ入力が残り、破棄すると移動する", async ({ page }) => {
+  await page.route("https://nominatim.openstreetmap.org/**", (route) => route.abort());
+  await page.goto("./");
+  const nav = page.getByRole("navigation", { name: "モバイルナビゲーション" });
+  const dialog = page.getByRole("dialog", { name: "入力内容を破棄しますか？" });
+  const openForm = async () => {
+    await nav.getByRole("button", { name: "サウナ追加" }).click();
+    await page.locator(".leaflet-container").click({ position: { x: 40, y: 420 } });
+    await expect(page.getByText("場所を選択しました")).toBeVisible();
+  };
+
+  // 場所を選んだだけなら確認しない
+  await openForm();
+  await page.getByRole("button", { name: "キャンセル" }).click();
+  await expect(page.locator("#visit-name")).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+
+  await openForm();
+  await page.locator("#visit-name").fill("書きかけ");
+  for (const leave of [
+    page.locator(".form-actions").getByRole("button", { name: "キャンセル" }),
+    nav.getByRole("button", { name: "一覧" }),
+    nav.getByRole("link", { name: "統計" }),
+  ]) {
+    await leave.click();
+    await dialog.getByRole("button", { name: "入力を続ける" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator("#visit-name")).toHaveValue("書きかけ");
+  }
+
+  await nav.getByRole("link", { name: "統計" }).click();
+  await dialog.getByRole("button", { name: "破棄する" }).click();
+  await expect(page.getByRole("heading", { name: "統計ダッシュボード" })).toBeVisible();
+});

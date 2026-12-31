@@ -5,7 +5,7 @@
 ## 1. 状態管理（`context/`）
 
 - **専用フックを個別に使う**: `useSaunaUI` / `useVisitsData` / `useVisitsStatus` / `useVisitsActions` / `useVisitFiltersContext` / `useSaunaEditorState` / `useSaunaEditorActions` / `useSaunaEditorForm` / `useSaunaMapState`、操作だけなら `useSaunaUIActions` / `useVisitFilterActions` / `useSaunaMapActions`、状態だけなら `useSaunaMapStateValue`、画面幅だけなら `useSaunaViewport`。複数 Context を束ねるフック（旧 `useSaunaMap` / `useSaunaVisitsData` / `useVisitsCRUD` / `useSaunaEditor`）は復活させない（全消費側が再レンダリングされる）。
-- **Provider 間も最小の Context だけ購読**: `VisitsCRUDProvider` → `useSaunaUIActions`、`EditorProvider` → `useSaunaViewport` + `useSaunaUIActions` + `useVisitFilterActions`、`MapStateProvider` → `useSaunaViewport`。
+- **Provider 間も最小の Context だけ購読**: `VisitsCRUDProvider` → `useSaunaUIActions`、`EditorProvider` → `useSaunaViewport` + `useSaunaUIActions` + `useVisitFilterActions`、`MapStateProvider` → `useSaunaViewport` + `useSaunaUIActions`。
 - 操作関数だけ使う消費側（`MapStateProvider` / `VisitList` / `DesktopSidebar` は `useSaunaEditorActions`、`VisitForm` は `useSaunaMapActions`）は `useSaunaMapState` を購読しない。
 - `SaunaMapLayer` は `useSaunaUI` を購読しない（トースト1件で地図全体が再描画される。`SaunaMapLayer.test.tsx`「does not re-render the map when a toast is shown」）。
 - Provider の入れ子は `SaunaMapContext.tsx` の `SaunaMapProvider` に一本化（`UIProvider` → `VisitsCRUDProvider` → `VisitFiltersProvider` → `EditorProvider` → `MapStateProvider`）。まとめるだけの中間ファイルを作らない。
@@ -17,6 +17,7 @@
 - **選択（`selectedId`）＝施設の詳細を開くこと**: `useMapViewState` の reducer が選択・地図の移動先・シート位置・戻り先（`returnSnap`）をまとめて持つ。開くのは `handleSelectVisit`、閉じるのは `handleCloseDetail` だけを使い、片方だけを変える操作を足さない。
 - `/?id=` は `useSelectedVisitUrl` が選択と同期する。開くとき `pushState` は1回だけで、別の施設へ移るときは `replaceState`、閉じるときは自分が積んだ履歴なら `history.back()`、直接開いた URL なら `replaceState`（ブラウザの「戻る」で詳細だけを閉じるため。`useSelectedVisitUrl.test.ts`）。
 - **編集の開始・終了とシート位置は `MapStateContext` 経由**: `handleEditVisit` / `handleCancelEditing` / `handleEditingFinished` を使い、`VisitForm` から `cancelEditing` を直接呼ばない。保存完了は `handleSubmit(e, handleEditingFinished)` の完了コールバックで伝える（戻すとモバイルでシートが `full` のまま残る）。編集していた記録があれば、終わったらその詳細へ戻る。
+- **入力を失う操作は確認を通す**: フォームを閉じる・別の画面へ移る操作は `MapStateContext` の `discardInputThen()` を通し、`hasUnsavedInput()` が真なら `openDiscardConfirm()` で尋ねる（統計へのリンクは `SaunaMap` の `handleNavigateToStats`）。未保存かは `isFormChanged()` で開いたときの内容と比べ、場所を選んだだけの新規登録と自動で補ったエリアは数えない。保存済みの内容に合わせてフォームを直すときは `setForm` でなく `syncFormWithSaved()` を使う。
 - **セッション確認と初回読み込みは `useVisitSession`**（地図の `useSaunaVisits`・統計の `useStatsData` 共通）。localStorage の先読み（`useInitialVisits(seedFromStorage)`）は Repository の `dataSource` で決め、`DATA_SOURCE` を別に参照しない。
 - `useVisitSession` は初回読み込み・再読み込み・セッション再取得で世代を共有し、最新の操作だけが状態を反映する。ログアウト後のリセットとアンマウントで古い取得を無効化し、無効化された `reload` は `false` を返す。
 - `saving` は実行中の更新系の件数（`pendingMutations > 0`）から求める（真偽値だと並行操作で早く `false` に戻る）。

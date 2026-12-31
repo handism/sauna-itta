@@ -10,7 +10,8 @@ export interface UseVisitCrudOptions {
   selectedLocation: LatLng | null;
   historyEntries: VisitHistoryEntry[];
   formRef: RefObject<VisitFormState>;
-  setForm: React.Dispatch<React.SetStateAction<VisitFormState>>;
+  /** 履歴の削除に合わせてフォームを直す。利用者の入力ではないので、未保存の変更には数えない */
+  syncFormWithSaved: (update: (prev: VisitFormState) => VisitFormState) => void;
   addVisit: (location: LatLng, formState: VisitFormState) => Promise<{ success: boolean }>;
   editVisit: (visit: SaunaVisit, location: LatLng, formState: VisitFormState) => Promise<{ success: boolean }>;
   deleteVisit: (id: string) => Promise<{ success: boolean }>;
@@ -27,7 +28,7 @@ export function useVisitCrud({
   selectedLocation,
   historyEntries,
   formRef,
-  setForm,
+  syncFormWithSaved,
   addVisit,
   editVisit,
   deleteVisit,
@@ -111,7 +112,7 @@ export function useVisitCrud({
       const newLatest = historyEntries.at(-2);
       if (!newLatest) return;
 
-      setForm((prev) =>
+      syncFormWithSaved((prev) =>
         prev.appendHistory
           ? prev
           : {
@@ -123,7 +124,7 @@ export function useVisitCrud({
             },
       );
     },
-    [editingVisit, removeHistoryEntry, historyEntries, setForm],
+    [editingVisit, removeHistoryEntry, historyEntries, syncFormWithSaved],
   );
 
   return {

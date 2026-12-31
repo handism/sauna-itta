@@ -306,6 +306,104 @@ describe("SaunaMap Contexts", () => {
     });
   });
 
+  describe("未保存の入力の破棄の確認", () => {
+    const renderEditor = () =>
+      renderHook(
+        () => ({
+          mapState: useSaunaMapState(),
+          editor: useSaunaEditorState(),
+          actions: useSaunaEditorActions(),
+          form: useSaunaEditorForm(),
+          ui: useSaunaUI(),
+          visits: useVisitsData().visits,
+        }),
+        { wrapper },
+      );
+    type Rendered = ReturnType<typeof renderEditor>["result"];
+    const type = (result: Rendered) =>
+      act(() => result.current.form.setForm((prev) => ({ ...prev, comment: "書きかけ" })));
+
+    it("何も変えていなければ、確認せずに編集を閉じること", () => {
+      const { result } = renderEditor();
+      act(() => result.current.mapState.handleEditVisit(result.current.visits[0]));
+      act(() => result.current.mapState.handleCancelEditing());
+
+      expect(result.current.ui.isDiscardConfirmOpen).toBe(false);
+      expect(result.current.editor.mode).toBe("list");
+    });
+
+    it("新規登録で場所を選んだだけなら確認しないこと", () => {
+      const { result } = renderEditor();
+      act(() => result.current.mapState.handleStartNewVisit());
+      act(() => result.current.actions.handleLocationSelect(35, 139));
+      act(() => result.current.mapState.handleCancelEditing());
+
+      expect(result.current.editor.mode).toBe("list");
+    });
+
+    it("入力があれば確認し、続けると入力が残り、破棄すると閉じること", () => {
+      const { result } = renderEditor();
+      act(() => result.current.mapState.handleEditVisit(result.current.visits[0]));
+      type(result);
+
+      act(() => result.current.mapState.handleCancelEditing());
+      expect(result.current.ui.isDiscardConfirmOpen).toBe(true);
+      expect(result.current.editor.mode).toBe("editing");
+
+      act(() => result.current.ui.closeDiscardConfirm());
+      expect(result.current.form.form.comment).toBe("書きかけ");
+
+      act(() => result.current.mapState.handleCancelEditing());
+      act(() => result.current.ui.confirmDiscard());
+      expect(result.current.editor.mode).toBe("list");
+      expect(result.current.ui.isDiscardConfirmOpen).toBe(false);
+    });
+
+    it("編集でピンを動かしただけでも確認すること", () => {
+      const { result } = renderEditor();
+      act(() => result.current.mapState.handleEditVisit(result.current.visits[0]));
+      act(() => result.current.actions.handleLocationSelect(35, 139));
+      act(() => result.current.mapState.handleCancelEditing());
+
+      expect(result.current.ui.isDiscardConfirmOpen).toBe(true);
+    });
+
+    it.each(["map", "list", "add"] as const)("編集中に下部ナビの「%s」で離れるときも確認すること", (tab) => {
+      const { result } = renderEditor();
+      act(() => result.current.mapState.handleEditVisit(result.current.visits[0]));
+      type(result);
+
+      act(() => result.current.mapState.handleSelectMobileTab(tab));
+      expect(result.current.ui.isDiscardConfirmOpen).toBe(true);
+      expect(result.current.editor.mode).toBe("editing");
+
+      act(() => result.current.ui.confirmDiscard());
+      expect(result.current.editor.mode).toBe(tab === "add" ? "creating:pick" : "list");
+      expect(result.current.form.form.comment).toBe("");
+    });
+
+    it("登録の入力中の「追加」は入力が残るので確認しないこと", () => {
+      const { result } = renderEditor();
+      act(() => result.current.mapState.handleSelectMobileTab("add"));
+      act(() => result.current.actions.handleLocationSelect(35, 139));
+      type(result);
+      act(() => result.current.mapState.handleSelectMobileTab("add"));
+
+      expect(result.current.ui.isDiscardConfirmOpen).toBe(false);
+      expect(result.current.form.form.comment).toBe("書きかけ");
+    });
+
+    it("確認を開いている間に保存が終わったら、確認を閉じること", () => {
+      const { result } = renderEditor();
+      act(() => result.current.mapState.handleEditVisit(result.current.visits[0]));
+      type(result);
+      act(() => result.current.mapState.handleCancelEditing());
+      act(() => result.current.mapState.handleEditingFinished());
+
+      expect(result.current.ui.isDiscardConfirmOpen).toBe(false);
+    });
+  });
+
   it("分離された UIState と UIActions フックがそれぞれ正常に動作すること", () => {
     const { result } = renderHook(
       () => ({

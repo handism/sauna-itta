@@ -210,4 +210,58 @@ describe("useVisitFormState", () => {
       spy.mockRestore();
     });
   });
+
+  describe("未保存の入力の判定（hasFormChanges）", () => {
+    it("編集を開いた直後は false、入力すると true、閉じると false に戻ること", () => {
+      const { result } = renderHook(() => useVisitFormState(defaultOptions));
+
+      act(() => result.current.startEditing(mockVisit));
+      expect(result.current.hasFormChanges()).toBe(false);
+
+      act(() => result.current.setForm((prev) => ({ ...prev, comment: "書きかけ" })));
+      expect(result.current.hasFormChanges()).toBe(true);
+
+      act(() => result.current.cancelEditing());
+      expect(result.current.hasFormChanges()).toBe(false);
+    });
+
+    it("「また行った」で開いた直後は、前回と日付や感想が違っても false であること", () => {
+      const { result } = renderHook(() => useVisitFormState(defaultOptions));
+      act(() => result.current.startEditing(mockVisit, { revisit: true }));
+      expect(result.current.hasFormChanges()).toBe(false);
+    });
+
+    it("写真の圧縮中は、まだフォームに入っていなくても true であること", async () => {
+      let finish: (value: string) => void = () => {};
+      const compress = vi
+        .spyOn(utils, "compressAndGetBase64")
+        .mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      const { result } = renderHook(() => useVisitFormState(defaultOptions));
+      act(() => result.current.startNewVisit());
+
+      let upload: Promise<void> = Promise.resolve();
+      act(() => {
+        upload = result.current.handleImageFile(new File(["x"], "a.png", { type: "image/png" }));
+      });
+      expect(result.current.hasFormChanges()).toBe(true);
+
+      await act(async () => {
+        finish("data:image/png;base64,AA");
+        await upload;
+      });
+      compress.mockRestore();
+    });
+
+    it("保存済みの内容に合わせた書き換え（syncFormWithSaved）は数えず、それまでの入力は数えること", () => {
+      const { result } = renderHook(() => useVisitFormState(defaultOptions));
+      act(() => result.current.startEditing(mockVisit));
+      act(() => result.current.syncFormWithSaved((prev) => ({ ...prev, comment: "前々回" })));
+      expect(result.current.form.comment).toBe("前々回");
+      expect(result.current.hasFormChanges()).toBe(false);
+
+      act(() => result.current.setForm((prev) => ({ ...prev, name: "改名" })));
+      act(() => result.current.syncFormWithSaved((prev) => ({ ...prev, comment: "さらに前" })));
+      expect(result.current.hasFormChanges()).toBe(true);
+    });
+  });
 });

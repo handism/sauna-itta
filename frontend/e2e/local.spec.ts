@@ -83,3 +83,24 @@ test("統計画面を最後までスクロールしても、末尾のカード�
   expect(await page.evaluate(() => document.documentElement.scrollTop)).toBe(0);
   await expect(lastContent).toBeInViewport();
 });
+
+test("編集中に統計へ移ろうとすると確認し、変更が無ければそのまま移る", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("[data-visit-id] h3 button").first().click();
+  const detail = page.getByRole("region", { name: "施設の詳細" });
+  await detail.getByRole("button", { name: /編集/ }).click();
+  await page.locator("#visit-comment").fill("書きかけ");
+  await page.getByRole("link", { name: "統計ダッシュボード" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "入力内容を破棄しますか？" });
+  await dialog.getByRole("button", { name: "入力を続ける" }).click();
+  await expect(page.locator("#visit-comment")).toHaveValue("書きかけ");
+
+  await page.getByRole("button", { name: "キャンセル" }).click();
+  await dialog.getByRole("button", { name: "破棄する" }).click();
+  await expect(detail).toBeVisible();
+
+  await detail.getByRole("button", { name: /編集/ }).click();
+  await page.getByRole("link", { name: "統計ダッシュボード" }).click();
+  await expect(page.getByRole("heading", { name: "統計ダッシュボード" })).toBeVisible();
+});

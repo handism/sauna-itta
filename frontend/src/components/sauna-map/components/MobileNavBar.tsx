@@ -38,12 +38,15 @@ export interface MobileNavBarProps {
   onSelectTab: (tab: MobileTab) => void;
   snapPosition: SheetSnapPosition;
   isAdding: boolean;
+  /** 統計へ移る直前に呼ぶ。未保存の入力があるときに preventDefault で止めるため */
+  onNavigateToStats?: (event: { preventDefault: () => void }) => void;
 }
 
 export function MobileNavBar({
   onSelectTab,
   snapPosition,
   isAdding,
+  onNavigateToStats,
 }: MobileNavBarProps) {
   const isMapActive = !isAdding && snapPosition === "min";
   const isListActive = !isAdding && snapPosition !== "min";
@@ -87,6 +90,7 @@ export function MobileNavBar({
         href="/stats"
         prefetch={false}
         className="mobile-nav-item"
+        onNavigate={onNavigateToStats}
       >
         {NAV_CONTENT.stats}
       </Link>

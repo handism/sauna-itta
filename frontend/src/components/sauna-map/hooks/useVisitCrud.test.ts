@@ -18,7 +18,7 @@ describe("useVisitCrud", () => {
       selectedLocation: { lat: 34.95, lng: 138.4 },
       historyEntries: [],
       formRef: mockFormRef,
-      setForm: vi.fn(),
+      syncFormWithSaved: vi.fn(),
       addVisit: vi.fn().mockResolvedValue({ success: true }),
       editVisit: vi.fn().mockResolvedValue({ success: true }),
       deleteVisit: vi.fn().mockResolvedValue({ success: true }),
@@ -202,10 +202,10 @@ describe("useVisitCrud", () => {
     ];
     const visit = { id: "v1", name: "サウナ北欧", lat: 0, lng: 0, history } as SaunaVisit;
 
-    /** setForm の更新関数を、指定したフォームに当てた結果を返す */
+    /** syncFormWithSaved の更新関数を、指定したフォームに当てた結果を返す */
     async function deleteEntry(index: number, form: VisitFormState) {
       let current = form;
-      const setForm = vi.fn((update: React.SetStateAction<VisitFormState>) => {
+      const syncFormWithSaved = vi.fn((update: React.SetStateAction<VisitFormState>) => {
         current = typeof update === "function" ? update(current) : update;
       });
       const options = {
@@ -213,7 +213,7 @@ describe("useVisitCrud", () => {
         editingId: "v1",
         editingVisit: visit,
         historyEntries: history,
-        setForm,
+        syncFormWithSaved,
         removeHistoryEntry: vi.fn().mockResolvedValue({ success: true }),
       };
       const { result } = renderHook(() => useVisitCrud(options));
@@ -256,20 +256,20 @@ describe("useVisitCrud", () => {
 
     it("削除に失敗したらフォームを変えないこと", async () => {
       const form = { ...getDefaultForm("2026-05-01"), name: "サウナ北欧", comment: "前回" };
-      const setForm = vi.fn();
+      const syncFormWithSaved = vi.fn();
       const options = {
         ...defaultOptions,
         editingId: "v1",
         editingVisit: visit,
         historyEntries: history,
         formRef: { current: form },
-        setForm,
+        syncFormWithSaved,
         removeHistoryEntry: vi.fn().mockResolvedValue({ success: false }),
       };
       const { result } = renderHook(() => useVisitCrud(options));
       await act(() => result.current.handleDeleteHistoryEntry(2));
 
-      expect(setForm).not.toHaveBeenCalled();
+      expect(syncFormWithSaved).not.toHaveBeenCalled();
     });
   });
 });
