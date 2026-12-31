@@ -320,10 +320,13 @@
   padding: 1.35rem 1.5rem;
 }
 
+/* 並べて入らない幅では、見出しを途中で折り返さず補足のほうを次の行へ送る */
 .cardHeader {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 0.25rem 0.75rem;
   margin-bottom: 1rem;
 }
 
@@ -337,6 +340,10 @@
   font-size: var(--text-xl);
   font-weight: 700;
   margin: 0;
+}
+
+.cardTitleGroup svg {
+  flex-shrink: 0;
 }
 
 .trophyIcon {

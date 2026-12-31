@@ -38,7 +38,7 @@
 ## 3. 見た目の決めごと
 
 - **ボタンの強弱**: 塗りは主役の操作だけ（サイドバーの新規登録、施設の詳細の「また行った」 `.revisit-btn--primary`）。押せない `.btn-primary` と `.location-search-submit:disabled` は中立色（`--overlay-hover` + `--text-muted`）。`aria-disabled` の保存ボタンは `--primary` の枠＋`--overlay-subtle` の面＋`--foreground` の文字。`.map-cluster-control-btn.is-active` はアイコンの色だけ。選択中の印（`.status-tab` / `.chip-btn` / `.preset-tag-chip` / 年の切り替え / `.segmented-btn--visited` など）とホバーは塗らず、`--primary` を 18% ほどに薄めた面＋枠＋`--foreground` の文字にする（`tokens.test.ts`）。リスト／カードの切り替えは中立色の面にし、アイコンだけ `--primary`。統計の「地図で見る」は枠線。一覧の編集と詳細の「ここへ行く」は枠線。
-- コンパクト行の編集ボタンは `(hover: hover)` かつデスクトップ幅のときだけホバー・`:focus-within` で現れる（`opacity` で隠す）。タッチ端末では常に出し、`.sauna-card-edit-btn.compact-edit-btn` で面と枠を消す。
+- コンパクト行の編集ボタンは `(hover: hover)` かつデスクトップ幅のときだけ、ホバー・`:focus-within` で右端の矢印と入れ替わりに現れる（`opacity` で隠す）。モバイルとタッチ端末では出さず、施設の詳細から編集する。
 - 一覧カードはホバーで `transform` しない。写真は `sauna-img-preview-btn--cover` でカードの先頭に置く。
 - `WishlistChip` は星のアイコン。`VisitTagList` は `onSelectTag` があるときだけボタン（`.sauna-tag-btn`）、無ければ `span.sauna-tag`。`.sauna-tag` は `--overlay-subtle` + `--glass-border`。`span.rating-unrated` は `--text-muted`。
 - タグ入力（`VisitTagsField`）はチップ（`.tag-input-chip`）＋次の1件の入力欄（`#visit-tags`）。Enter・`,`・`，`・`、` で確定、空欄の Backspace で最後を外し、blur で拾う。`isComposing` 中は区切らない。フォーム値はカンマ区切りの `tagsText` のまま、確定前の1件はローカル state。
