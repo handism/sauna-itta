@@ -10,6 +10,8 @@ interface LocationSearchInputProps {
   placeholder?: string;
   /** 外側の label と htmlFor で紐づけるための id */
   inputId?: string;
+  /** 利用者の操作で開いた検索欄に、続けて入力できるようにする */
+  autoFocus?: boolean;
 }
 
 const OPTION_ID_PREFIX = "location-search-option-";
@@ -18,6 +20,7 @@ export function LocationSearchInput({
   onSelectLocation,
   placeholder = "施設名や住所で場所を検索...",
   inputId,
+  autoFocus = false,
 }: LocationSearchInputProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<GeocodingResult[]>([]);
@@ -161,6 +164,7 @@ export function LocationSearchInput({
         <input
           type="text"
           id={inputId}
+          autoFocus={autoFocus}
           className="location-search-input"
           value={query}
           onChange={(e) => {

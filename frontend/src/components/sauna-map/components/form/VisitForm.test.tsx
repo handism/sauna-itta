@@ -239,8 +239,45 @@ describe("VisitFormView", () => {
 
     rerender(<VisitFormView {...defaultProps} editingId={null} />);
     expect(document.querySelector(".location-status")).toHaveClass("is-selected");
-    expect(document.querySelector(".location-status")).toHaveTextContent("地図をクリックで変更");
+    expect(document.querySelector(".location-status")).toHaveTextContent("地図をクリックでも変更できます");
+  });
 
+  it("新規登録で場所を選んだら検索欄を畳み、「検索で変更」で開き直せること", () => {
+    const search = () => screen.queryByRole("button", { name: "検索結果を選ぶ" });
+    const { rerender } = render(
+      <VisitFormView {...defaultProps} editingId={null} selectedLocation={null} />
+    );
+    expect(search()).toBeInTheDocument();
+
+    rerender(<VisitFormView {...defaultProps} editingId={null} />);
+    expect(search()).not.toBeInTheDocument();
+
+    const toggle = screen.getByRole("button", { name: "検索で変更" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(search()).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(search()).not.toBeInTheDocument();
+
+    // 選び直した場所が決まったら（検索でも地図でも）また畳む
+    fireEvent.click(toggle);
+    rerender(
+      <VisitFormView {...defaultProps} editingId={null} selectedLocation={{ lat: 43.06, lng: 141.35 }} />
+    );
+    expect(search()).not.toBeInTheDocument();
+  });
+
+  it("新規登録の検索で場所を選ぶと、消える検索欄に代えてサウナ名へフォーカスを移すこと", () => {
+    render(<VisitFormView {...defaultProps} editingId={null} selectedLocation={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "検索結果を選ぶ" }));
+    expect(screen.getByLabelText("サウナ名")).toHaveFocus();
+  });
+
+  it("編集では検索が場所を変える唯一の手段なので、検索欄を畳まないこと", () => {
+    render(<VisitFormView {...defaultProps} />);
+    expect(screen.getByRole("button", { name: "検索結果を選ぶ" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "検索で変更" })).not.toBeInTheDocument();
   });
 
   it("モバイルの新規登録では地図の操作を案内せず、場所を変更するボタンを出すこと", () => {
@@ -249,6 +286,8 @@ describe("VisitFormView", () => {
 
     expect(screen.getByText("場所を選択しました")).toHaveAttribute("role", "status");
     expect(document.querySelector(".location-status")).not.toHaveTextContent("地図を");
+    // 場所の選択へ戻れば検索も使えるので、フォームには検索欄も開閉ボタンも出さない
+    expect(screen.queryByRole("button", { name: /検索/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "場所を変更" }));
     expect(onChangeLocation).toHaveBeenCalledOnce();

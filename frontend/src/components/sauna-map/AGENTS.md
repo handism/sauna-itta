@@ -86,6 +86,7 @@
 - **入力不足の保存ボタンは押せる状態で案内**: 場所・サウナ名が足りないとき（`getSubmitFixTarget()`）は `aria-disabled` にし、押されたら足りない箇所へ案内する（場所は先頭へ戻して `.location-status.is-attention`、サウナ名はフォーカス）。`disabled` は保存中・画像処理中だけ。場所の未選択の理由は `hideBlockedReason` で `.sr-only` にする。
 - 「また行った」（`common/RevisitButton.tsx`）は `onEdit(visit, { revisit: true })` で開き、`toRevisitFormState()` で今日・空の感想と評価・追加の状態にする。施設の詳細で塗りのボタンはこれだけ。
 - **場所の選び直し**: モバイルのフォームは地図が隠れるので、`.location-status` の「場所を変更」→ `startRepick()` で入力を残したまま場所選択へ戻す。やめたら `cancelRepick()` で元の場所のままフォームへ戻す（`handleCancelEditing` を呼ぶと入力が消える）。下部ナビの「追加」は `startCreateFromNav()` を通す（入力中は選び直し、それ以外は今日の日付の新しいフォーム）。
+- **検索欄の折りたたみ**: 新規登録で場所を選んだ後は `LocationSearchField` を出さない。デスクトップは `.location-status` の「検索で変更」で開き直し、選び直したらまた畳む（モバイルは「場所を変更」の先に検索がある）。編集では検索が場所を変える唯一の手段なので常に出す（`VisitForm.test.tsx`）。
 - `useAreaFromLocation` は新規登録中かつ `canAutoFillArea()` のとき（エリアが空か、自動で補ったまま別の場所を選び直した）だけ、場所の選択から `AREA_LOOKUP_DELAY_MS` 待って `reverseGeocodeArea()` で補う（最後の1回だけ送る、入力し始めたら取り消す）。接続先は `NEXT_PUBLIC_GEOCODING_ENDPOINT` の `/search` を `/reverse` にしたもので、`/search` で終わらなければ行わない。
 - タグ候補は `getTagSuggestions()`（よく使うタグ → `PRESET_TAGS`、`TAG_SUGGESTION_LIMIT` 件、「行きたい」除外）を `VisitForm` が計算して渡す。
 - **地点検索（公共 Nominatim の利用方針）**: `LocationSearchInput` は検索ボタンか Enter でだけ `searchLocation()` を呼ぶ（デバウンス検索にしない）。1秒のクールダウンと同一語句のキャッシュを維持し、`User-Agent` は付けない（禁止ヘッダ）。`AbortError` だけ空配列にし、他の失敗は再送出する。応答は `NominatimRawResultSchema` で検証し、座標が不正な結果を除く。
