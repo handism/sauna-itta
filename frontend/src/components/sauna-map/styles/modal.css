@@ -157,6 +157,13 @@
   backdrop-filter: var(--backdrop-blur-sm);
 }
 
+/* モバイルの一覧見出しのメニュー用。暗くするとシートだけが沈んで見えるので透明にする */
+.list-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-sidebar) + 50);
+}
+
 .mobile-menu-dropdown {
   position: absolute;
   top: 100%;
@@ -188,6 +195,8 @@
   font-family: inherit;
   cursor: pointer;
   text-decoration: none;
+  /* 位置の基準が小さいボタンだけのとき、メニューが最小幅まで縮んで文言が折り返すのを防ぐ */
+  white-space: nowrap;
   min-height: 44px;
   transition: background var(--transition-fast);
 }
@@ -474,18 +483,14 @@
     gap: 0.15rem;
   }
 
+  /*
+   * 一覧の見出しから下へ開く。シートが半分の位置（60vh）でも下部ナビの裏へ隠れないよう、
+   * ハンドルと見出しのぶんを引いた高さに収め、入りきらなければ中でスクロールする。
+   */
   .mobile-menu-dropdown {
-    top: auto;
-    bottom: 100%;
-    margin-top: 0;
-    margin-bottom: 0.35rem;
-  }
-
-  .mobile-menu-dropdown.mobile-menu-dropdown--down {
-    top: 100%;
-    bottom: auto;
-    margin-top: 0.35rem;
-    margin-bottom: 0;
+    max-width: calc(100vw - 2rem);
+    max-height: calc(60vh - 90px);
+    overflow-y: auto;
   }
 
   .confirm-modal {

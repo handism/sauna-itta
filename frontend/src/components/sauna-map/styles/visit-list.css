@@ -885,6 +885,11 @@
     justify-content: center;
   }
 
+  .sauna-list-header .mobile-menu-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .status-tab,
   .view-mode-btn,
   .chip-btn,

@@ -58,7 +58,7 @@
 - **対話要素を入れ子にしない**: 一覧の行は `<h3><button>` で詳細を開き、編集ボタンはその兄弟に置く。`button` の中身は `span` で構成する。
 - 排他の絞り込みトグルは `role="group"` + `aria-pressed`（対応する tabpanel の無い `tablist` にしない）。
 - `SortSelect` は Listbox パターン（`ul[role="listbox"]` にフォーカス、`aria-activedescendant`、↑↓循環・Home・End・Enter/Space・Escape で戻る・Tab で閉じる）。ハイライトは `.quick-sort-option.is-active`。
-- `SidebarHeader` の「…」は Menu Button パターン（`aria-haspopup="menu"` / `aria-expanded` / `aria-controls`、開いたら先頭項目へ、↑↓循環・Home・End・Escape・Tab）。項目を選んだら実行前にトリガーへフォーカスを戻す。
+- 「…」（`AppMenu`）は Menu Button パターン（`aria-haspopup="menu"` / `aria-expanded` / `aria-controls`、開いたら先頭項目へ、↑↓循環・Home・End・Escape・Tab）。項目を選んだら実行前にトリガーへフォーカスを戻す。
 - `label` は `htmlFor` / `id` で紐づけ、ボタン群は `role="group"` + `aria-labelledby`。placeholder をラベルの代わりにしない。
 - 操作で変わる件数などは `role="status"` + `aria-live="polite"` で伝える（`VisitListHeader` の `.sr-only`）。
 - 飾りのアニメーションを無限に繰り返さない（`pulseRingSelected` は3回）。無限ループはホバー中のピンの波紋・現在地・読み込み中だけ。

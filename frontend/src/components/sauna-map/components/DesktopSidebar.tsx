@@ -98,7 +98,6 @@ export function DesktopSidebarView({
           {isSidebarExpanded ? <ChevronDown size={20} /> : <ChevronUp size={20} />}
         </button>
         <SidebarHeaderView
-          isSidebarExpanded={isSidebarExpanded}
           onToggleSidebar={onToggleSidebar}
           isMobileMenuOpen={isMobileMenuOpen}
           mobileMenuRef={mobileMenuRef}

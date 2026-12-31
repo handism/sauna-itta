@@ -7,7 +7,6 @@ describe("SidebarHeaderView", () => {
   afterEach(cleanup);
 
   const defaultProps = {
-    isSidebarExpanded: true,
     onToggleSidebar: vi.fn(),
     isMobileMenuOpen: false,
     mobileMenuRef: { current: null },
@@ -62,6 +61,12 @@ describe("SidebarHeaderView", () => {
       el.getAttribute("role") === "separator" ? "---" : el.textContent?.trim()
     );
     expect(order).toEqual(["シェア用ビュー", "---", "エクスポート", "インポート", "---", "ログアウト"]);
+  });
+
+  it("テーマの切り替えはヘッダーのボタンだけに置き、メニューには重ねて出さない", () => {
+    render(<SidebarHeaderView {...defaultProps} isMobileMenuOpen />);
+    expect(screen.getByRole("button", { name: "ライトモードに切り替え" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /モードに切り替え/ })).not.toBeInTheDocument();
   });
 
   it("書き出し中はエクスポートを押せない", () => {

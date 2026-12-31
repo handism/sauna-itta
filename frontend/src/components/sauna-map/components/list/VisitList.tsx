@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useState } from "react";
+import { Dispatch, ReactNode, SetStateAction, useState } from "react";
 import { EditVisitHandler, SaunaVisit, VisitFilters } from "../../types";
 import { ImageLightbox } from "../common/ImageLightbox";
 import { useImageLightbox } from "../../hooks/useImageLightbox";
@@ -8,6 +8,7 @@ import { VisitCardItem } from "./VisitCardItem";
 import { VisitListHeader, ViewMode } from "./VisitListHeader";
 import { VisitListSearch } from "./VisitListSearch";
 import { VisitListEmpty } from "./VisitListEmpty";
+import { MobileMenu } from "../MobileMenu";
 import { readStorage, writeStorage } from "../../utils/storage";
 import {
   useVisitsData,
@@ -52,6 +53,8 @@ export interface VisitListViewProps {
   onHoverVisit: (id: string | null) => void;
   /** 表示形式の記憶と一覧上部の操作部をモバイル用にするか（省略時はデスクトップ） */
   isMobile?: boolean;
+  /** 見出しの右端に置くメニュー（モバイルだけ） */
+  menu?: ReactNode;
 }
 
 export function VisitListView({
@@ -69,6 +72,7 @@ export function VisitListView({
   hoveredId,
   onHoverVisit,
   isMobile = false,
+  menu,
 }: VisitListViewProps) {
   const { lightboxSrc, openImage, closeImage } = useImageLightbox();
   // 画面幅をまたいで回転・リサイズしても、それぞれの幅で選んだ形式へ戻せるよう両方を持つ
@@ -102,6 +106,7 @@ export function VisitListView({
         filteredCount={filteredVisits.length}
         viewMode={viewMode}
         onViewModeChange={handleViewModeChange}
+        menu={menu}
       />
 
       <VisitListSearch
@@ -200,6 +205,7 @@ export function VisitList() {
       hoveredId={hoveredId}
       onHoverVisit={setHoveredId}
       isMobile={isMobile}
+      menu={isMobile ? <MobileMenu /> : undefined}
     />
   );
 }
