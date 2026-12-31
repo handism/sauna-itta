@@ -1,4 +1,5 @@
 import type { Map as LeafletMap } from "leaflet";
+import type { LatLng } from "../../types";
 
 /**
  * デスクトップで地図の左側を覆っているサイドバーの幅（px）。
@@ -51,14 +52,21 @@ const MIN_VISIBLE_HEIGHT = 80;
 const PIN_BODY_OFFSET = 16;
 
 /**
- * モバイルで、右上の操作ボタンとボトムシートに挟まれた「見えている範囲」の中央にピンを置くときの、
- * 先端の y 座標（地図の上端から、px）。
+ * サイドバー・ボトムシート・下部ナビに覆われずに見えている、地図の範囲（地図の左上から、px）。
  *
- * 選択と同時にシートも動き始めるため、シートの上端は実測せず（途中の位置になる）、
+ * シートは切り替えと同時に動き始めるため、上端は実測せず（途中の位置になる）、
  * スナップ位置のクラスから止まった後の高さを求める。
  */
-export function getVisiblePinY(map: LeafletMap): number {
-  const containerRect = map.getContainer().getBoundingClientRect();
+export interface VisibleArea {
+  left: number;
+  right: number;
+  bottom: number;
+  /** 右上の操作ボタンを避けた上端。避けると狭くなりすぎるときは 0 */
+  top: number;
+}
+
+export function getVisibleArea(map: LeafletMap): VisibleArea {
+  const { width, height } = map.getContainer().getBoundingClientRect();
   const navHeight = document.querySelector<HTMLElement>(".mobile-nav-bar")?.offsetHeight ?? 0;
   const sheet = document.querySelector(".bottom-sheet");
   let sheetHeight = 0;
@@ -68,10 +76,48 @@ export function getVisiblePinY(map: LeafletMap): number {
       ? SHEET_MIN_VISIBLE_PX
       : window.innerHeight * SHEET_HALF_VISIBLE_RATIO;
   }
-  const bottom = containerRect.height - navHeight - sheetHeight;
+  const bottom = height - navHeight - sheetHeight;
 
   const controlsBottom = getControlsBottom(map);
   const top = bottom - controlsBottom >= MIN_VISIBLE_HEIGHT ? controlsBottom : 0;
 
+  return { left: getCoveredWidth(map), right: width, top, bottom };
+}
+
+/**
+ * モバイルで、右上の操作ボタンとボトムシートに挟まれた「見えている範囲」の中央にピンを置くときの、
+ * 先端の y 座標（地図の上端から、px）。
+ */
+export function getVisiblePinY(map: LeafletMap): number {
+  const { top, bottom } = getVisibleArea(map);
   return (top + bottom) / 2 + PIN_BODY_OFFSET;
+}
+
+/** 地図の見えている範囲に、ピンが 1 つでもあるか */
+export function hasVisiblePin(map: LeafletMap, points: LatLng[]): boolean {
+  const { left, right, bottom } = getVisibleArea(map);
+  return points.some(({ lat, lng }) => {
+    const { x, y } = map.latLngToContainerPoint([lat, lng]);
+    // 右上の操作ボタンの左側は見えているので、上端は地図の端から数える
+    return x >= left && x <= right && y >= PIN_BODY_OFFSET && y <= bottom;
+  });
+}
+
+/** 見えている範囲の縁とピンの間に空ける余白の上限（px）。ピンは地点から上へ最大 40px 伸びる */
+const FIT_EDGE_PADDING = 48;
+
+/**
+ * 見えている範囲へ `fitBounds` / `flyToBounds` するときの余白。
+ * シートが半分の位置では見えている範囲が狭く、固定の余白だと残りが無くなるため、範囲に応じて詰める。
+ */
+export function getVisibleAreaPadding(map: LeafletMap): {
+  paddingTopLeft: [number, number];
+  paddingBottomRight: [number, number];
+} {
+  const { height } = map.getContainer().getBoundingClientRect();
+  const { left, right, top, bottom } = getVisibleArea(map);
+  const edge = (length: number) => Math.min(FIT_EDGE_PADDING, Math.max(length, 0) / 4);
+  const x = edge(right - left);
+  const y = edge(bottom - top);
+  return { paddingTopLeft: [left + x, top + y], paddingBottomRight: [x, height - bottom + y] };
 }

@@ -1,6 +1,7 @@
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import { getSaunaIcon } from "../common/markerIcon";
 import { CurrentLocationMarker } from "./CurrentLocationMarker";
+import { FitResultsControl } from "./FitResultsControl";
 import { InitialViewFitter } from "./InitialViewFitter";
 import { LocationPicker } from "./LocationPicker";
 import { MapBoundsObserver } from "./MapBoundsObserver";
@@ -33,22 +34,37 @@ export function SaunaMapLayer({
   // 通知 1 件でも地図とマーカー全体が再描画される。画面幅と操作関数だけを購読すること
   const { isMobile } = useSaunaViewport();
   const { showToast } = useSaunaUIActions();
-  const { filteredVisits } = useVisitFiltersContext();
+  const { filteredVisits, filters } = useVisitFiltersContext();
   // 初期表示の範囲は絞り込み前の全件から決める（「表示範囲内だけ」の絞り込みは地図の範囲から
   // 求めるため、絞り込み後の記録で範囲を決めると循環する）
   const { visits } = useVisitsData();
-  const { editingId, selectedLocation, isAdding, isCreating } = useSaunaEditorState();
+  const { editingId, selectedLocation, isAdding, isCreating, isSidebarExpanded } =
+    useSaunaEditorState();
   const { handleLocationSelect, handleBoundsChange } = useSaunaEditorActions();
   const {
     hoveredId,
     selectedId,
     activeMapTarget,
+    snapPosition,
     handleZoomChange,
     enableClustering,
     toggleClustering,
     showBadges,
     handleSelectVisit,
   } = useSaunaMapState();
+
+  /*
+   * 絞り込みで件数が減っているときだけ、結果が見えない場合の移動ボタンを出す。
+   * 絞り込んでいないとき（地図を自分で動かしただけ）と、範囲で絞っているとき（地図を動かすと
+   * 結果も変わる）は出さない。詳細・フォームを開いている間は、その施設や場所を見せている。
+   */
+  const canFitResults =
+    filteredVisits.length < visits.length &&
+    !filters.filterByBounds &&
+    !isAdding &&
+    selectedId === null &&
+    // シートを全面に広げると地図ごと隠れる
+    !(isMobile && snapPosition === "full");
 
   return (
     <div className="map-container" style={{ background: "var(--background)", color: "var(--foreground)" }}>
@@ -71,6 +87,13 @@ export function SaunaMapLayer({
           onLocationFound={setCurrentLocation}
           onNotify={showToast}
         />
+        {canFitResults && (
+          <FitResultsControl
+            visits={filteredVisits}
+            snapPosition={snapPosition}
+            isSidebarExpanded={isSidebarExpanded}
+          />
+        )}
         {/*
          * crossOrigin を外さないこと。未指定だとタイルは no-cors で読まれ、Service Worker が
          * 受け取る応答は status 0 の opaque になるため、sw.js のタイルキャッシュ
