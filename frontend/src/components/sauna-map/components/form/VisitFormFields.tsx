@@ -11,6 +11,8 @@ export function FormHeader({
   selectedLocation,
   attentionKey = 0,
   onChangeLocation,
+  isSearchOpen = false,
+  onToggleSearch,
 }: {
   editingId: string | null;
   selectedLocation: { lat: number; lng: number } | null;
@@ -24,6 +26,10 @@ export function FormHeader({
    * シートに隠れてタップできないため、地図の操作を案内する代わりに場所の選択へ戻す。
    */
   onChangeLocation?: () => void;
+  /** 場所を選んだ後に、畳んだ検索欄を開き直しているか */
+  isSearchOpen?: boolean;
+  /** 畳んだ検索欄の開閉（デスクトップ用。モバイルは場所の選択へ戻ると検索も使える） */
+  onToggleSearch?: () => void;
 }) {
   return (
     <>
@@ -45,11 +51,21 @@ export function FormHeader({
             <>
               <CheckCircle2 size={16} aria-hidden="true" />
               <span role="status">
-                場所を選択しました{!onChangeLocation && "（地図をクリックで変更）"}
+                場所を選択しました
+                {!onChangeLocation && <span className="location-status-hint">地図をクリックでも変更できます</span>}
               </span>
-              {onChangeLocation && (
+              {onChangeLocation ? (
                 <button type="button" className="location-change-btn" onClick={onChangeLocation}>
                   場所を変更
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="location-change-btn"
+                  aria-expanded={isSearchOpen}
+                  onClick={onToggleSearch}
+                >
+                  検索で変更
                 </button>
               )}
             </>
@@ -67,14 +83,17 @@ export function FormHeader({
 
 export function LocationSearchField({
   onSelectLocation,
+  autoFocus,
 }: {
   onSelectLocation: (result: GeocodingResult) => void;
+  autoFocus?: boolean;
 }) {
   return (
     <div className="form-group">
       <label htmlFor="visit-location-search">場所・施設名を検索</label>
       <LocationSearchInput
         inputId="visit-location-search"
+        autoFocus={autoFocus}
         onSelectLocation={onSelectLocation}
       />
     </div>

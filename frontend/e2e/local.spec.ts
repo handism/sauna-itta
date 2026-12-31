@@ -49,6 +49,13 @@ test("地点検索は入力だけでは送信せず、明示操作で一度だ�
   await page.getByRole("button", { name: "地点を検索" }).click();
   await expect(page.getByRole("option", { name: /東京駅/ })).toBeVisible();
   expect(requestCount).toBe(1);
+
+  // 選んだら検索欄を畳み、次の入力欄へ進む。「検索で変更」で開き直すとそのまま入力できる
+  await page.getByRole("option", { name: /東京駅/ }).click();
+  await expect(input).toHaveCount(0);
+  await expect(page.locator("#visit-name")).toBeFocused();
+  await page.getByRole("button", { name: "検索で変更" }).click();
+  await expect(input).toBeFocused();
 });
 
 test("地図のピンから施設の詳細を開き、また行った記録をつけると訪問が増える", async ({ page }) => {

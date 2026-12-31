@@ -120,11 +120,21 @@ export function VisitFormView({
     void onSubmit(e);
   };
 
+  /*
+   * 新規登録で場所を選んだ後は、使い終えた検索欄を畳んで入力欄を上へ詰める。
+   * 開き直したときの場所を覚えておき、検索・地図のどちらで選び直しても自動で畳む。
+   */
+  const [searchOpenedFor, setSearchOpenedFor] = useState<typeof selectedLocation>(null);
+  const isLocationSettled = !editingId && selectedLocation !== null;
+  const isSearchReopened = isLocationSettled && !onChangeLocation && searchOpenedFor === selectedLocation;
+
   const handleGeocodingSelect = (result: GeocodingResult) => {
     if (onLocationSelect) {
       onLocationSelect(result.lat, result.lng);
     }
     setForm((prev) => fillFormFromPlace(prev, result));
+    // 選ぶと検索欄が消えるので、フォーカスが body へ落ちないよう次の入力欄へ移す
+    if (!editingId) document.getElementById("visit-name")?.focus();
   };
 
   return (
@@ -134,6 +144,8 @@ export function VisitFormView({
         selectedLocation={selectedLocation}
         attentionKey={locationAttention}
         onChangeLocation={onChangeLocation}
+        isSearchOpen={isSearchReopened}
+        onToggleSearch={() => setSearchOpenedFor(isSearchReopened ? null : selectedLocation)}
       />
 
       {/*
@@ -141,7 +153,9 @@ export function VisitFormView({
         場所の直後に置き、ステータスで出し分ける項目は「記録の内容」の中に閉じ込める。
       */}
       <FormSection id="visit-form-place" title="場所（必須）">
-        <LocationSearchField onSelectLocation={handleGeocodingSelect} />
+        {(!isLocationSettled || isSearchReopened) && (
+          <LocationSearchField onSelectLocation={handleGeocodingSelect} autoFocus={isSearchReopened} />
+        )}
 
         <NameField
           name={form.name}

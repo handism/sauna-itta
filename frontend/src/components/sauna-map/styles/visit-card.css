@@ -569,7 +569,14 @@
   color: var(--accent-wishlist);
 }
 
-/* 場所の選択へ戻るボタン。主役の操作（保存）と競わないよう中立色の枠線にする */
+.location-status-hint {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* 場所の選択へ戻る・検索欄を開き直すボタン。主役の操作（保存）と競わないよう中立色の枠線にする */
 .location-change-btn {
   flex-shrink: 0;
   margin-left: auto;
